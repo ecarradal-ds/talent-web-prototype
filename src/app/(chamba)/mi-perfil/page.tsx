@@ -9,7 +9,8 @@ import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
 import { DOCUMENTOS_BASE, queTanCompleto, usePerfil } from '@/lib/perfil'
 import { entregaDe, PERFIL, useEntregas } from '@/lib/documentos'
-import { bajaDe, usePuente } from '@/lib/puente'
+import { useCierres } from '@/lib/cierre'
+import { bajaDe, procesoWeb, usePuente } from '@/lib/puente'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { empleado, formatoTelefono } from '@/data/usuario'
 import { ingresoDe } from '@/data/procesos'
@@ -38,13 +39,14 @@ export default function MiPerfilPage() {
 
   // Si uno de sus procesos llegó hasta el final, su perfil ya es el de alguien que trabaja aquí.
   usePuente()
+  const cierreDe = useCierres(procesos) // el puesto que dejó por cambiarse ya no cuenta
   const baja = sesion ? bajaDe(sesion.nombre) : undefined
-  const contratado = baja ? undefined : procesos.find(p => p.etapa === 'contratado')
+  const contratado = baja ? undefined : [...procesos].filter(p => p.etapa === 'contratado' && !cierreDe(p)).sort((x, y) => ingresoDe(y).localeCompare(ingresoDe(x)))[0] // el más reciente: si cambió de puesto, es el nuevo
   const suPuesto = contratado ? puestos.find(p => p.id === contratado.puesto) : undefined
   const trabajaAqui = !baja && (Boolean(sesion?.esEmpleado) || Boolean(contratado))
   const puestoActual = suPuesto?.nombre ?? empleado.puesto
   const sedeActual = suPuesto ? nombreDe(sedes, suPuesto.sede) : empleado.sede
-  const ingresoActual = contratado ? ingresoDe(contratado) : empleado.ingreso
+  const ingresoActual = contratado ? (procesoWeb(contratado.nombre, contratado.puesto ?? '')?.oferta?.inicio ?? ingresoDe(contratado)) : empleado.ingreso
 
   const base = tiposDocumento.filter(d => DOCUMENTOS_BASE.includes(d.id))
   const entrega = entregaDe(entregas, PERFIL)
@@ -76,9 +78,9 @@ export default function MiPerfilPage() {
               ) : baja ? (
                 <>
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {baja.tipo === 'salida' ? 'Tu salida está en proceso' : 'Ya no trabajas en Daystore'}
+                    {baja.tipo === 'salida' ? 'Tu salida está en proceso' : 'Te dieron de baja'}
                   </p>
-                  <Badge size="sm" variant="default" className="mt-1">{baja.motivo}</Badge>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Puedes postularte a más vacantes.</p>
                 </>
               ) : (
                 <p className="truncate text-sm text-slate-500 dark:text-slate-400">

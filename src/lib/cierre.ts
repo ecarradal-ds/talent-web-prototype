@@ -5,6 +5,7 @@ import { puestos } from '@/data/personas'
 import { rechazoDe, type Paso, type Proceso, type Rechazo } from '@/data/procesos'
 import { finPorNoAceptar, respuestaDe, useRespuestas } from './ofertas'
 import { useEtapas } from './etapas'
+import { bajaDe, procesoWeb, usePuente } from './puente'
 
 /**
  * Herramienta de prototipo: cerrar un proceso a mano, para poder enseñar cómo se le dice a
@@ -153,7 +154,11 @@ export function puestoQueDeja(
 export function useProcesosVivos(procesos: Proceso[]): Proceso[] {
   const respuestas = useRespuestas()
   const cerrados = useCerrados()
+  usePuente() // las bajas llegan de la web
   return procesos.filter(p => !rechazoDe(p)
+    // Si ya lo dieron de baja, esa chamba ya no es la suya: no hay «cambio de puesto».
+    && !(p.etapa === 'contratado' && bajaDe(p.nombre))
+    && !procesoWeb(p.nombre, p.puesto ?? '')?.rechazado
     && !cerrados.includes(p.id)
     && respuestaDe(respuestas, p.id)?.valor !== 'no-puedo')
 }
@@ -178,6 +183,17 @@ export function useCierres(procesos: Proceso[]) {
   return (p: Proceso): Rechazo | undefined => {
     const deRH = rechazoDe(p)
     if (deRH) return deRH
+
+    // Si RH lo rechazó en la web: se le agradece y se le abre la puerta, sin decirle el porqué interno.
+    if (procesoWeb(p.nombre, p.puesto ?? '')?.rechazado) {
+      return {
+        fecha: hoy(),
+        mensaje: 'Esta vez no quedaste seleccionado. Gracias por todo el tiempo que nos diste: de verdad lo valoramos.',
+        sugerencia: 'Tu perfil se queda con nosotros. Puedes postularte a otra vacante cuando quieras.',
+        quien: 'nosotros',
+        etiqueta: 'No seleccionado',
+      }
+    }
 
     // Cerrado desde el prototipo: se le dice lo mismo que a cualquier otro.
     if (cerrados.includes(p.id)) {

@@ -92,7 +92,7 @@ export default function ProcesoPage() {
             variant={rechazo || (c.etapa === 'contratado' && bajaDe(c.nombre)) ? 'danger' : varianteEtapa[c.etapa]}
             className="mt-3 whitespace-nowrap"
           >
-            {rechazo ? 'No seguiste' : c.etapa === 'contratado' && bajaDe(c.nombre) ? 'Dado de baja' : nombreEtapa(c.etapa)}
+            {rechazo ? (rechazo.etiqueta ?? 'No seguiste') : c.etapa === 'contratado' && bajaDe(c.nombre) ? 'Dado de baja' : nombreEtapa(c.etapa)}
           </Badge>
 
           {haciaDonde && (
@@ -183,7 +183,7 @@ export default function ProcesoPage() {
                   </p>
                   <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
                     {bajaDe(c.nombre)
-                      ? `RH registró tu salida (${bajaDe(c.nombre)?.motivo}). Si tienes dudas, te escribimos por WhatsApp.`
+                      ? 'Te dieron de baja de esta vacante. Puedes postularte a más vacantes cuando quieras; tu perfil sigue aquí.'
                       : `Firmaste tu contrato. Tu primer día es el ${fecha(ingresoDe(c))}; llega 15 minutos antes y pregunta por tu supervisor.`}
                   </p>
                 </div>

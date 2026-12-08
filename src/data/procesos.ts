@@ -113,6 +113,8 @@ export interface Rechazo {
   sugerencia: string
   /** Quién cerró el proceso: cambia si la fecha se cuenta como aviso nuestro o suyo. */
   quien?: 'nosotros' | 'tu'
+  /** Cómo se llama en la etiqueta (por omisión «No seguiste»). */
+  etiqueta?: string
 }
 
 /** Procesos que no se dieron, por id de candidato. */
