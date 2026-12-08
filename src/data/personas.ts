@@ -34,10 +34,11 @@ export const puestos: Puesto[] = [
   { id: 'p-limp-coacalco', nombre: 'Auxiliar de limpieza', cliente: 'turbo', sede: 'coacalco', departamento: 'turbo', vertical: 'ultima-milla', empresa: 'dstoreco', centroCosto: 'cc-coacalco', horario: 'h4', hcAutorizado: 4, hcOcupado: 2, sueldoBase: 8600, negociable: true, tthObjetivo: 10, documentos: ['ine', 'curp', 'csf', 'nss', 'domicilio', 'cuenta'], requisitos: ['Sin experiencia: aquí te enseñamos'], activos: ['Uniforme', 'Botas', 'Gafete'], abierto: true },
 ]
 
-export type EtapaSeleccion = 'nuevo' | 'contactado' | 'entrevista' | 'pruebas' | 'oferta' | 'a-alta'
+export type EtapaSeleccion = 'nuevo' | 'contactado' | 'documentos' | 'entrevista' | 'pruebas' | 'oferta' | 'a-alta'
 export const etapasSeleccion: { id: EtapaSeleccion; nombre: string }[] = [
   { id: 'nuevo', nombre: 'Nuevo' },
   { id: 'contactado', nombre: 'Contactado' },
+  { id: 'documentos', nombre: 'Documentos' },
   { id: 'entrevista', nombre: 'Entrevista' },
   { id: 'pruebas', nombre: 'Pruebas' },
   { id: 'oferta', nombre: 'Oferta' },

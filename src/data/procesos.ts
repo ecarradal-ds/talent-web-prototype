@@ -11,11 +11,23 @@ import { etapasSeleccion, puestos, type Candidato, type EtapaSeleccion } from '.
  */
 export type Paso = EtapaSeleccion | 'firma' | 'contratado'
 
+/**
+ * Los mismos pasos que ve RH en su tablero de Contratación (Nuevos, Llamada, Documentos, Entrevista y
+ * pruebas, Oferta, Ingreso, Contratados): lo que RH mueve en la web es lo que se ve aquí.
+ */
 export const pasosChamba: { id: Paso; nombre: string }[] = [
-  ...etapasSeleccion,
-  { id: 'firma', nombre: 'Firma de contrato' },
+  { id: 'nuevo', nombre: 'Nuevo' },
+  { id: 'contactado', nombre: 'Llamada' },
+  { id: 'documentos', nombre: 'Documentos' },
+  { id: 'entrevista', nombre: 'Entrevista y pruebas' },
+  { id: 'oferta', nombre: 'Oferta' },
+  { id: 'a-alta', nombre: 'Ingreso' },
   { id: 'contratado', nombre: 'Contratado' },
 ]
+
+/** Las etapas viejas (pruebas, firma) caen en el paso de RH que las incluye. */
+export const pasoVisible = (etapa: Paso): Paso => (etapa === 'pruebas' ? 'entrevista' : etapa === 'firma' ? 'a-alta' : etapa)
+void etapasSeleccion
 
 /** Un proceso visto desde Chamba: como el candidato de RH, pero puede ir más adelante. */
 export interface Proceso extends Omit<Candidato, 'etapa'> {
@@ -26,6 +38,7 @@ export interface Proceso extends Omit<Candidato, 'etapa'> {
 const diasPorEtapa: Record<Paso, number> = {
   'nuevo': 0,
   'contactado': 2,
+  'documentos': 4,
   'entrevista': 5,
   'pruebas': 8,
   'oferta': 12,
@@ -37,8 +50,9 @@ const diasPorEtapa: Record<Paso, number> = {
 /** Lo que la persona debería entender de cada etapa cuando ya pasó. */
 const queFue: Record<Paso, string> = {
   'nuevo': 'Mandaste tu solicitud',
-  'contactado': 'Te escribimos por WhatsApp',
-  'entrevista': 'Tuviste tu entrevista',
+  'contactado': 'Tuviste tu llamada con RH',
+  'documentos': 'Subiste tus documentos',
+  'entrevista': 'Hiciste tu entrevista y pruebas',
   'pruebas': 'Hiciste la prueba psicométrica y de habilidades',
   'oferta': 'Te hicimos la oferta',
   'a-alta': 'Quedaste: empezó tu contratación',
@@ -49,11 +63,12 @@ const queFue: Record<Paso, string> = {
 /** Y lo que falta, para las que todavía no llegan. */
 const queFalta: Record<Paso, string> = {
   'nuevo': 'Recibimos tu solicitud',
-  'contactado': 'Te escribimos por WhatsApp',
-  'entrevista': 'Tu entrevista',
+  'contactado': 'Llamada con RH',
+  'documentos': 'Sube tus documentos',
+  'entrevista': 'Entrevista y pruebas',
   'pruebas': 'Prueba psicométrica y de habilidades',
   'oferta': 'Tu oferta',
-  'a-alta': 'Tu contratación',
+  'a-alta': 'Tu ingreso',
   'firma': 'Firmar tu contrato en la sede',
   'contratado': 'Tu primer día',
 }
@@ -75,9 +90,10 @@ export interface PasoDelProceso {
 
 /** El proceso completo, etapa por etapa, con la fecha de las que ya pasaron. */
 export function pasosDe(c: Proceso): PasoDelProceso[] {
-  const actual = pasosChamba.findIndex(e => e.id === c.etapa)
+  const actual = pasosChamba.findIndex(e => e.id === pasoVisible(c.etapa))
   return pasosChamba.map((e, i) => {
-    const cumplido = i <= actual
+    // «Documentos» no se cumple al llegar a él, sino al pasar a la entrevista.
+    const cumplido = i <= actual && !(e.id === 'documentos' && i === actual)
     return {
       etapa: e.id,
       texto: cumplido ? queFue[e.id] : queFalta[e.id],
@@ -205,7 +221,7 @@ function cuando(iso: string) {
  * es lenguaje del proceso, sino lo que va a pasar y cuándo.
  */
 export function proximoPaso(c: Proceso): ProximoPaso {
-  const i = pasosChamba.findIndex(e => e.id === c.etapa)
+  const i = pasosChamba.findIndex(e => e.id === pasoVisible(c.etapa))
   const siguiente = pasosChamba[i + 1]?.id
 
   // Lo que ya es el final del camino no tiene siguiente paso: tiene un día.
@@ -237,8 +253,9 @@ export function proximoPaso(c: Proceso): ProximoPaso {
   const dia = suma(c.fecha, diasPorEtapa[siguiente])
   const hora = horaDe[siguiente]
   const comoSeLlama: Partial<Record<Paso, string>> = {
-    'contactado': 'Te escribimos por WhatsApp',
-    'entrevista': 'Entrevista',
+    'contactado': 'Te llamamos',
+    'documentos': 'Sube tus documentos',
+    'entrevista': 'Entrevista y pruebas',
     'pruebas': 'Tu prueba',
     'oferta': 'Te damos respuesta',
     'firma': 'Firmas tu contrato',

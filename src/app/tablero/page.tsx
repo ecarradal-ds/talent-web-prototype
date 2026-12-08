@@ -11,7 +11,7 @@ import { useUsuario } from '@/context/UsuarioContext'
 import { reloj } from '@/components/proto/MiExperiencia'
 import { archivoDe, entregaDe, useEntregas } from '@/lib/documentos'
 import { cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
-import { documentosDe } from '@/data/documentos'
+import { documentosExtras } from '@/data/documentos'
 import { soloDigitos, varianteEtapa } from '@/data/usuario'
 import { preguntasDe, usePreguntas } from '@/lib/preguntas'
 import { tiposDocumento } from '@/data/catalogos'
@@ -81,7 +81,7 @@ function CompletarElIngreso({ id, puestoId }: { id: string; puestoId?: string })
   const entregas = useEntregas()
   const ingresos = useIngresos()
   const puesto = puestos.find(p => p.id === puestoId)
-  const docs = puesto ? documentosDe(puesto) : []
+  const docs = puesto ? documentosExtras(puesto) : []
   const ingreso = datosIngreso(ingresos, id)
   const lista = queFaltaParaEntrar(ingreso, {
     listos: docs.filter(d => archivoDe(entregas, id, d.id)).length,

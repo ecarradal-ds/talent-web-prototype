@@ -9,6 +9,7 @@ import { Encabezado } from '@/components/proto/Encabezado'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
 import { nombreEtapa, varianteEtapa } from '@/data/usuario'
+import { bajaDe } from '@/lib/puente'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { useCierres } from '@/lib/cierre'
 import { archivoDe, useEntregas } from '@/lib/documentos'
@@ -24,6 +25,7 @@ function TarjetaProceso({ c, cierre }: { c: Proceso; cierre?: Rechazo }) {
   const puesto = puestos.find(p => p.id === c.puesto)
   const sede = sedes.find(s => s.id === puesto?.sede)
   const paso = proximoPaso(c)
+  const baja = c.etapa === 'contratado' ? bajaDe(c.nombre) : undefined
 
   return (
     <Link href={`/mis-procesos/${c.id}`} className="cursor-pointer">
@@ -35,10 +37,10 @@ function TarjetaProceso({ c, cierre }: { c: Proceso; cierre?: Rechazo }) {
             </p>
             <Badge
               size="sm"
-              variant={cierre ? 'danger' : varianteEtapa[c.etapa]}
+              variant={baja || cierre ? 'danger' : varianteEtapa[c.etapa]}
               className="shrink-0 whitespace-nowrap"
             >
-              {cierre ? 'No seguiste' : nombreEtapa(c.etapa)}
+              {baja ? 'Dado de baja' : cierre ? 'No seguiste' : nombreEtapa(c.etapa)}
             </Badge>
           </div>
           <p className="mt-1 flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400">
@@ -46,7 +48,9 @@ function TarjetaProceso({ c, cierre }: { c: Proceso; cierre?: Rechazo }) {
           </p>
 
           {/* Lo que necesita saber de un vistazo: qué sigue, o por qué ya no sigue. */}
-          {cierre ? (
+          {baja ? (
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{baja.tipo === 'salida' ? 'Tu salida está en proceso' : 'Ya no trabajas aquí'} · {baja.motivo}</p>
+          ) : cierre ? (
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{cierre.mensaje}</p>
           ) : (
             <p className={cn(

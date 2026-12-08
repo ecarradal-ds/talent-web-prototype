@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from 'react'
 
-import { partesContrato, videos } from '@/data/ingreso'
 
 /**
  * Lo que la persona va dejando listo antes de entrar. Hoy esto se captura a mano el día del
@@ -95,13 +94,11 @@ export function queFaltaParaEntrar(
   i: Ingreso,
   documentos: { listos: number; total: number },
 ): Pendiente[] {
-  return [
+  const lista: Pendiente[] = [
     {
       id: 'documentos',
-      titulo: 'Tus documentos',
-      detalle: documentos.total === 0
-        ? 'No te pedimos ninguno'
-        : `${documentos.listos} de ${documentos.total} listos`,
+      titulo: 'Documentos para tu ingreso',
+      detalle: `${documentos.listos} de ${documentos.total} listos`,
       listo: documentos.total > 0 && documentos.listos === documentos.total,
     },
     {
@@ -122,12 +119,6 @@ export function queFaltaParaEntrar(
       detalle: i.talla ? `Talla ${i.talla}` : 'Para que te lo entreguemos el primer día',
       listo: Boolean(i.talla),
     },
-    {
-      id: 'contrato',
-      titulo: 'Leer tu contrato',
-      detalle: `${i.contrato.length} de ${partesContrato.length} partes`,
-      listo: i.contrato.length === partesContrato.length,
-    },
     /*{
       id: 'induccion',
       titulo: 'Tu inducción',
@@ -135,6 +126,8 @@ export function queFaltaParaEntrar(
       listo: i.vistos.length === videos.length,
     },*/
   ]
+  // Los esenciales ya se pidieron en la etapa Documentos: aquí solo van los extras del puesto, si los hay.
+  return documentos.total === 0 ? lista.filter(p => p.id !== 'documentos') : lista
 }
 
 export const cuantoFalta = (lista: Pendiente[]) => lista.filter(p => !p.listo).length

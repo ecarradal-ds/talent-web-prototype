@@ -1,5 +1,6 @@
 'use client'
 
+import { puestos } from '@/data/personas'
 import { postulacionesDe } from '@/data/usuario'
 import type { Proceso } from '@/data/procesos'
 import type { Sesion } from '@/context/UsuarioContext'
@@ -21,17 +22,19 @@ export function useMisProcesos(sesion: Sesion | null): Proceso[] {
   if (!sesion) return []
 
   const deRH: Proceso[] = postulacionesDe(sesion.nombre)
-  const mias = solicitudes.filter(s => s.telefono === sesion.telefono).map(comoCandidato)
+  // Una solicitud a un puesto que ya no existe (borrado en la web) no es un proceso: no se muestra.
+  const mias = solicitudes.filter(s => s.telefono === sesion.telefono && puestos.some(p => p.id === s.puestoId)).map(comoCandidato)
 
   return [...deRH, ...mias]
     // Si aceptó la oferta, su proceso ya avanzó: no tiene por qué seguir viéndolo igual. Su
     // respuesta manda sobre la etapa que forzó el prototipo, porque llegó después; mover las
     // flechas otra vez borra lo contestado y vuelve a mandar la etapa.
     .map(c => {
-      if (respuestaDe(respuestas, c.id)?.valor === 'acepto') return { ...c, etapa: 'a-alta' as const }
+      // Lo que RH tiene en la web manda sobre todo lo demás: si la contrataron allá, aquí también.
       const web = procesoWeb(c.nombre, c.puesto ?? '')
       const deWeb = web && !web.rechazado ? etapaDeLaWeb(web.etapa) : undefined
       if (deWeb) return { ...c, etapa: deWeb }
+      if (respuestaDe(respuestas, c.id)?.valor === 'acepto') return { ...c, etapa: 'a-alta' as const }
       const forzada = etapaForzada(etapas, c.id)
       return forzada ? { ...c, etapa: forzada } : c
     })

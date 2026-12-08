@@ -26,6 +26,28 @@ export const paraQue: Record<string, string> = {
   csf: 'Es para tu alta ante el SAT.',
 }
 
+/** Los cuatro que RH pide en la etapa Documentos, a todos: INE, CURP, NSS y constancia fiscal. Los del puesto vienen con el ingreso. */
+export function documentosEsenciales(): TipoDocumento[] {
+  return ['ine', 'curp', 'nss', 'csf']
+    .map(id => tiposDocumento.find(t => t.id === id))
+    .filter((t): t is TipoDocumento => Boolean(t))
+}
+
+/** Los que se piden a todo ingreso, sin importar el puesto (los mismos que la web llama «Documentos para el ingreso»). */
+export const IDS_INGRESO = ['domicilio', 'cuenta']
+
+export const documentosDeIngreso = (): TipoDocumento[] =>
+  IDS_INGRESO.map(id => tiposDocumento.find(t => t.id === id)).filter((t): t is TipoDocumento => Boolean(t))
+
+/** Los que elige el puesto al crearlo (acta, licencia, certificados…), fuera de los esenciales y los de todo ingreso. */
+export function documentosDelPuesto(puesto: Puesto): TipoDocumento[] {
+  const fuera = [...documentosEsenciales().map(d => d.id), ...IDS_INGRESO]
+  return documentosDe(puesto).filter(d => !fuera.includes(d.id))
+}
+
+/** Lo que se pide ya en el ingreso: los de todo ingreso más los del puesto. */
+export const documentosExtras = (puesto: Puesto): TipoDocumento[] => [...documentosDeIngreso(), ...documentosDelPuesto(puesto)]
+
 /** Los documentos que pide este puesto, en el orden en que conviene pedirlos. */
 export function documentosDe(puesto: Puesto): TipoDocumento[] {
   return puesto.documentos

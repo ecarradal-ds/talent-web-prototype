@@ -9,6 +9,7 @@ import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
 import { DOCUMENTOS_BASE, queTanCompleto, usePerfil } from '@/lib/perfil'
 import { entregaDe, PERFIL, useEntregas } from '@/lib/documentos'
+import { bajaDe, usePuente } from '@/lib/puente'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { empleado, formatoTelefono } from '@/data/usuario'
 import { ingresoDe } from '@/data/procesos'
@@ -36,9 +37,11 @@ export default function MiPerfilPage() {
   const procesos = useMisProcesos(sesion)
 
   // Si uno de sus procesos llegó hasta el final, su perfil ya es el de alguien que trabaja aquí.
-  const contratado = procesos.find(p => p.etapa === 'contratado')
+  usePuente()
+  const baja = sesion ? bajaDe(sesion.nombre) : undefined
+  const contratado = baja ? undefined : procesos.find(p => p.etapa === 'contratado')
   const suPuesto = contratado ? puestos.find(p => p.id === contratado.puesto) : undefined
-  const trabajaAqui = Boolean(sesion?.esEmpleado) || Boolean(contratado)
+  const trabajaAqui = !baja && (Boolean(sesion?.esEmpleado) || Boolean(contratado))
   const puestoActual = suPuesto?.nombre ?? empleado.puesto
   const sedeActual = suPuesto ? nombreDe(sedes, suPuesto.sede) : empleado.sede
   const ingresoActual = contratado ? ingresoDe(contratado) : empleado.ingreso
@@ -69,6 +72,13 @@ export default function MiPerfilPage() {
                 <>
                   <p className="truncate text-sm text-slate-500 dark:text-slate-400">{puestoActual}</p>
                   <Badge size="sm" variant="success" className="mt-1">Ya trabajas aquí</Badge>
+                </>
+              ) : baja ? (
+                <>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    {baja.tipo === 'salida' ? 'Tu salida está en proceso' : 'Ya no trabajas en Daystore'}
+                  </p>
+                  <Badge size="sm" variant="default" className="mt-1">{baja.motivo}</Badge>
                 </>
               ) : (
                 <p className="truncate text-sm text-slate-500 dark:text-slate-400">

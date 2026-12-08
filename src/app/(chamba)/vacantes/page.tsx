@@ -11,7 +11,7 @@ import { FiltroVacantes, FILTROS_INICIALES, type Filtros } from '@/components/pr
 import { useUbicacion } from '@/context/UbicacionContext'
 import { elegirSimulacion, useSimulacionDistancia } from '@/lib/simulacionDistancia'
 import { descripcionDe, sueldoDicho } from '@/data/descripciones'
-import { usePuente } from '@/lib/puente'
+import { usePuente, vacantesDe } from '@/lib/puente'
 import { enElRadio, kmA, minutosA, porSucursal, nivelKm, RADIO_KM, textoMinutos, vacantes, type Vacante } from '@/data/vacantes'
 import { tipoDe, tiposDisponibles, turnoDe, turnosDisponibles } from '@/data/filtros'
 
@@ -98,14 +98,14 @@ function Vacantes() {
   // Sin ubicación, «cerca de mí» no significa nada: se cae a lo más nuevo.
   const orden = !ubicacion && filtros.orden === 'cerca' ? 'recientes' : filtros.orden
   // Lo que se puede pedir hoy: solo lo que queda a 20 km o menos. Fuera de ahí no hay filtro.
-  const alAlcance = useMemo(() => enElRadio(vacantes, ubicacion), [ubicacion])
+  const alAlcance = useMemo(() => enElRadio(vacantesDe(versionPuente), ubicacion), [ubicacion, versionPuente])
 
   // Las sucursales de cerca, de la más cerca a la más lejos: así se ofrecen en el filtro.
   const sucursales = useMemo(
     () => (ubicacion ? porSucursal(alAlcance, ubicacion).map(g => g.sede.municipio) : []),
     [alAlcance, ubicacion],
   )
-  const zonas = ubicacion ? sucursales : [...new Set(vacantes.map(v => v.sede.municipio))].sort()
+  const zonas = ubicacion ? sucursales : [...new Set(vacantesDe(versionPuente).map(v => v.sede.municipio))].sort()
   const lugar = zonas.includes(filtros.lugar) ? filtros.lugar : 'todos'
 
   const lista = useMemo(() => {

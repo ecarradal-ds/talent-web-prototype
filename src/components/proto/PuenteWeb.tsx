@@ -3,6 +3,8 @@
 import { useEffect } from 'react'
 import { recibirResumen, retomarPuente, type ResumenPuente } from '@/lib/puente'
 import { datosIngreso } from '@/lib/ingreso'
+import { documentosDeIngreso, documentosDelPuesto } from '@/data/documentos'
+import { puestos } from '@/data/personas'
 
 const CLAVES = ['chamba-solicitudes', 'chamba-ofertas', 'chamba-documentos', 'chamba-ingreso'] as const
 const leer = <T,>(k: string, v: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return v } }
@@ -10,25 +12,37 @@ const leer = <T,>(k: string, v: T): T => { try { return JSON.parse(localStorage.
 /** Habla con la web de RH cuando Chamba va dentro de su iframe: recibe vacantes y procesos, manda lo que hace la persona. */
 export function PuenteWeb() {
   useEffect(() => {
+    retomarPuente() // también fuera del iframe: los puestos que mandó la web siguen valiendo
     if (window.parent === window) return
-    retomarPuente()
     const mandar = () => {
       const p = window.parent
       p.postMessage({ tipo: 'puente-solicitudes', solicitudes: leer('chamba-solicitudes', []) }, '*')
       p.postMessage({ tipo: 'puente-ofertas', respuestas: leer<{ id: string; ms?: number }[]>('chamba-ofertas', []).map(r => ({ ...r, ms: r.ms ?? Date.now() })) }, '*')
       const entregas = leer<Record<string, { archivos: Record<string, string>; enviado?: string }>>('chamba-documentos', {})
+      const solicitudes = leer<{ id: string; puestoId: string }[]>('chamba-solicitudes', [])
       const envios: Record<string, Record<string, number>> = {}
       for (const [id, e] of Object.entries(entregas)) {
         if (!e.enviado) continue
+        if (id === 'perfil') continue
         const ms = Date.parse(e.enviado) || 1
-        envios[id] = Object.fromEntries(Object.keys(e.archivos).map(d => [d, ms]))
+        const suyos = { ...(entregas.perfil?.archivos ?? {}), ...e.archivos }
+        envios[id] = Object.fromEntries(Object.keys(suyos).map(d => [d, ms]))
       }
       p.postMessage({ tipo: 'puente-documentos', envios }, '*')
       const ing = leer<Record<string, never>>('chamba-ingreso', {})
+      // Los procesos con solicitud también cuentan aunque todavía no hayan llenado nada de su ingreso.
+      for (const sol of solicitudes) if (!(sol.id in ing)) (ing as Record<string, unknown>)[sol.id] = {}
       const datos: Record<string, Record<string, boolean>> = {}
       for (const id of Object.keys(ing)) {
         const d = datosIngreso(ing, id)
-        datos[id] = { emergencia: Boolean(d.emergencia), cuenta: Boolean(d.cuenta), talla: Boolean(d.talla) }
+        const sol = solicitudes.find(s => s.id === id)
+        const puesto = puestos.find(x => x.id === sol?.puestoId)
+        const tiene = (doc: string) => Boolean(entregas[id]?.archivos?.[doc] ?? entregas.perfil?.archivos?.[doc])
+        datos[id] = {
+          emergencia: Boolean(d.emergencia), clabe: Boolean(d.cuenta), talla: Boolean(d.talla),
+          'docs-ingreso': documentosDeIngreso().every(x => tiene(x.id)),
+          'docs-puesto': !puesto || documentosDelPuesto(puesto).every(x => tiene(x.id)),
+        }
       }
       p.postMessage({ tipo: 'puente-ingreso', datos }, '*')
     }

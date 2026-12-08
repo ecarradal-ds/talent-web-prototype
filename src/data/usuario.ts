@@ -3,7 +3,7 @@
 
 import { nombre as nombreDe, sedes } from './catalogos'
 import { candidatos, colaboradores, puestos, type Candidato } from './personas'
-import { pasosChamba, type Paso } from './procesos'
+import { pasoVisible, pasosChamba, type Paso } from './procesos'
 
 /** El empleado de la demo: Miguel Ángel ya reparte en Coacalco y busca cambiar de puesto. */
 const registro = colaboradores.find(c => c.id === 'e2')!
@@ -62,7 +62,7 @@ export const postulacionesDe = (nombre: string): Candidato[] => candidatos
 export const pilaDe = (nombre: string) => nombre.split(' ').slice(0, 2).join(' ')
 
 /** Posición de la etapa dentro del proceso, para el avance. */
-export const pasoDeEtapa = (etapa: Paso) => pasosChamba.findIndex(e => e.id === etapa)
+export const pasoDeEtapa = (etapa: Paso) => pasosChamba.findIndex(e => e.id === pasoVisible(etapa))
 
 /**
  * Cómo se le dice cada etapa a la persona. «Pasa a alta» es palabra de RH, no suya: para
@@ -78,7 +78,8 @@ export const nombreEtapa = (etapa: Paso) =>
 /** Lo que el candidato tiene que entender de cada etapa: qué pasó y qué sigue. */
 export const explicaEtapa: Record<Paso, string> = {
   'nuevo': 'Recibimos tu solicitud. Te escribimos por WhatsApp en menos de 48 horas.',
-  'contactado': 'Ya te escribimos. Contesta el WhatsApp para agendar tu entrevista.',
+  'contactado': 'RH te va a llamar o ya te llamó. Contesta para seguir con tu proceso.',
+  'documentos': 'Sube tus documentos desde la app para que RH los valide.',
   'entrevista': 'Tienes entrevista. Te agendaremos una llamada o videollamada.',
   'pruebas': 'Vas a hacer una prueba psicometrica y de habilidades. Te decimos cómo y cuándo.',
   'oferta': 'Ya tienes tu oferta. Revísala y contéstanos.',
@@ -90,6 +91,7 @@ export const explicaEtapa: Record<Paso, string> = {
 export const varianteEtapa: Record<Paso, 'default' | 'info' | 'warning' | 'success'> = {
   'nuevo': 'default',
   'contactado': 'info',
+  'documentos': 'info',
   'entrevista': 'info',
   'pruebas': 'warning',
   'oferta': 'warning',

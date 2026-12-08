@@ -91,6 +91,15 @@ export function guardarSolicitud(s: {
   oyentes.forEach(f => f())
 }
 
+/** Quita las solicitudes a puestos que ya no existen (RH los eliminó) y avisa a las pantallas abiertas. */
+export function purgarSolicitudes(puestoIds: string[]) {
+  if (!puestoIds.length) return
+  const quedan = leer().filter(s => !puestoIds.includes(s.puestoId))
+  if (quedan.length === leer().length) return
+  try { localStorage.setItem(CLAVE, JSON.stringify(quedan)) } catch { /* modo privado */ }
+  oyentes.forEach(f => f())
+}
+
 /** Vacío en el servidor y durante la hidratación; ya en el cliente, lo guardado. */
 export const useSolicitudes = () => useSyncExternalStore(suscribir, leer, () => VACIO)
 

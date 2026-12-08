@@ -10,8 +10,9 @@ import { SubirDocumento } from '@/components/proto/SubirDocumento'
 import { useUsuario } from '@/context/UsuarioContext'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { archivoDe, entregaDe, mandarDocumentos, ponerDocumento, useEntregas } from '@/lib/documentos'
-import { documentosDe } from '@/data/documentos'
+import { documentosEsenciales, documentosExtras } from '@/data/documentos'
 import { puestos } from '@/data/personas'
+import { pasoVisible } from '@/data/procesos'
 import { fecha } from '@/data/vacantes'
 
 export default function DocumentosPage() {
@@ -32,15 +33,17 @@ export default function DocumentosPage() {
     )
   }
 
+  // Antes de quedar se piden los cuatro esenciales; ya en el ingreso, los extras que definió el puesto.
+  const enIngreso = pasoVisible(c.etapa) === 'a-alta' || c.etapa === 'contratado'
   const puesto = puestos.find(p => p.id === c.puesto)
-  const docs = puesto ? documentosDe(puesto) : []
+  const docs = enIngreso ? (puesto ? documentosExtras(puesto) : []) : documentosEsenciales()
   const entrega = entregaDe(entregas, c.id)
   // Los base ya pueden venir de su perfil: lo que adelantó cuenta aquí.
   const listos = docs.filter(d => archivoDe(entregas, c.id, d.id)).length
   const completo = docs.length > 0 && listos === docs.length
   const volver = `/mis-procesos/${c.id}`
 
-  if (entrega.enviado) {
+  if (entrega.enviado && !enIngreso) {
     return (
       <>
         <Encabezado soloEnTelefono titulo="Documentos" volver={volver} />
@@ -103,8 +106,8 @@ export default function DocumentosPage() {
 
         {/* Mandar, pegado arriba del menú: se prende cuando ya están todos. */}
         <div className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] shrink-0 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
-          <Button size="lg" fullWidth disabled={!completo} onClick={() => mandarDocumentos(c.id)}>
-            {completo ? 'Mandar mis documentos' : `Te faltan ${docs.length - listos}`}
+          <Button size="lg" fullWidth disabled={!completo} onClick={() => { mandarDocumentos(c.id); if (enIngreso) router.push(volver) }}>
+            {completo ? (enIngreso ? 'Guardar mis documentos' : 'Mandar mis documentos') : `Te faltan ${docs.length - listos}`}
           </Button>
         </div>
       </SoloConCuenta>

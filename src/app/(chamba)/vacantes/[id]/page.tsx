@@ -12,25 +12,36 @@ import { useUsuario } from '@/context/UsuarioContext'
 import { useProcesoDeVacante } from '@/lib/misProcesos'
 import { descripcionDe, queOfrecemos, sobreDaystore, sueldoDicho } from '@/data/descripciones'
 import { comoEsElProceso } from '@/data/procesos'
-import { usePuente } from '@/lib/puente'
-import { kmA, minutosA, nivelKm, textoMinutos, vacantes } from '@/data/vacantes'
+import { bajaDe, usePuente, vacantesDe } from '@/lib/puente'
+import { kmA, minutosA, nivelKm, textoMinutos } from '@/data/vacantes'
 
 // En Next 16 los params de una página cliente se leen con useParams(), no con props.
 export default function VacantePage() {
-  usePuente()
+  const versionPuente = usePuente()
   const { ubicacion } = useUbicacion()
   const { sesion } = useUsuario()
   const { id } = useParams<{ id: string }>()
   const yaAqui = useProcesoDeVacante(sesion, id)
   const router = useRouter()
-  const v = vacantes.find(x => x.puesto.id === id)
+  const v = vacantesDe(versionPuente).find(x => x.puesto.id === id)
 
   if (!v) {
     return (
       <>
         <Encabezado soloEnTelefono titulo="Vacante" volver="/vacantes" />
         <main className="flex-1 px-4 py-6">
-          <Alert variant="warning">Esta vacante ya se cerró. Mira las que siguen abiertas.</Alert>
+          <Alert variant="warning">
+            {yaAqui?.proceso.etapa === 'contratado' && sesion && bajaDe(sesion.nombre)
+              ? 'Tu salida de esta vacante ya quedó registrada.'
+              : yaAqui?.proceso.etapa === 'contratado'
+              ? 'Ya quedaste contratado en esta vacante: ya no está abierta.'
+              : 'Esta vacante ya se cerró. Mira las que siguen abiertas.'}
+          </Alert>
+          {yaAqui && (
+            <Button className="mt-4" variant="secondary" size="lg" fullWidth onClick={() => router.push(`/mis-procesos/${yaAqui.proceso.id}`)}>
+              Ver mi proceso
+            </Button>
+          )}
         </main>
       </>
     )
@@ -59,9 +70,13 @@ export default function VacantePage() {
   const acciones = yaAqui ? (
     <>
       <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-        {yaAqui.cerrado
-          ? 'Ya te postulaste a esta vacante y ese proceso se cerró.'
-          : 'Ya te postulaste a esta vacante.'}
+        {yaAqui.proceso.etapa === 'contratado' && sesion && bajaDe(sesion.nombre)
+          ? 'Tu salida de esta vacante ya quedó registrada.'
+          : yaAqui.proceso.etapa === 'contratado'
+          ? 'Ya quedaste contratado en esta vacante.'
+          : yaAqui.cerrado
+            ? 'Ya te postulaste a esta vacante y ese proceso se cerró.'
+            : 'Ya te postulaste a esta vacante.'}
       </p>
       <Button
         variant="secondary"

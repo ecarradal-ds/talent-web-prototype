@@ -5,7 +5,7 @@ import { ClipboardCheck } from 'lucide-react'
 import { Button, Card, Progress } from '@/components/ds'
 import { archivoDe, useEntregas } from '@/lib/documentos'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
-import { documentosDe } from '@/data/documentos'
+import { documentosExtras } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import type { Proceso } from '@/data/procesos'
 
@@ -19,7 +19,7 @@ export function TuPrimerDia({ c }: { c: Proceso }) {
   const ingresos = useIngresos()
 
   const puesto = puestos.find(p => p.id === c.puesto)
-  const docs = puesto ? documentosDe(puesto) : []
+  const docs = puesto ? documentosExtras(puesto) : []
   const lista = queFaltaParaEntrar(datosIngreso(ingresos, c.id), {
     listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length,
     total: docs.length,

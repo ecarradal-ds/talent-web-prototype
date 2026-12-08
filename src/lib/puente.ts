@@ -6,6 +6,7 @@ import { candidatos, puestos, type EtapaSeleccion, type Puesto } from '@/data/pe
 import type { Paso } from '@/data/procesos'
 import { vacantes, type Vacante } from '@/data/vacantes'
 import { soloDigitos } from '@/data/usuario'
+import { purgarSolicitudes, type Solicitud } from './solicitudes'
 
 // Puente con la app web de RH (People). Cuando Chamba corre dentro de su iframe, la web le manda
 // lo que RH hace: vacantes publicadas, plazas cubiertas y en qué etapa va cada proceso. Sin backend:
@@ -13,8 +14,14 @@ import { soloDigitos } from '@/data/usuario'
 
 export interface VacantePuente { puesto: Puesto; plazas: number; sueldoVisible: boolean; cubierta?: boolean }
 export interface ProcesoPuente { nombre: string; puestoId: string; etapa: string; rechazado: boolean; fechas: Record<string, string>; docs: Record<string, string>; oferta?: { sueldo: number; inicio: string } }
+export interface BajaPuente { nombre: string; tipo: 'baja' | 'salida'; motivo: string }
 export interface InvitacionPuente { id: string; telefono: string; nombre: string; puestoId: string }
-export interface ResumenPuente { vacantes: VacantePuente[]; procesos: ProcesoPuente[]; invitaciones?: InvitacionPuente[]; bajas?: unknown[] }
+export interface ResumenPuente { vacantes: VacantePuente[]; puestos?: Puesto[]; procesos: ProcesoPuente[]; invitaciones?: InvitacionPuente[]; bajas?: BajaPuente[] }
+
+/** Las vacantes de fábrica, antes de que la web mande las suyas: es lo que el servidor dibuja. */
+const estaticas: Vacante[] = [...vacantes]
+/** Con versión 0 (servidor e hidratación) salen las de fábrica; después, las que mandó la web. */
+export const vacantesDe = (version: number): Vacante[] => (version === 0 ? estaticas : vacantes)
 
 const CLAVE = 'chamba-puente'
 const oyentes = new Set<() => void>()
@@ -22,8 +29,39 @@ const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.de
 let version = 0
 let resumen: ResumenPuente | null = null
 
+function limpiarDe(puestoIds: string[]) {
+  try {
+    const sols = JSON.parse(localStorage.getItem('chamba-solicitudes') ?? '[]') as Solicitud[]
+    const ids = new Set(sols.filter(s => puestoIds.includes(s.puestoId)).map(s => s.id))
+    purgarSolicitudes(puestoIds)
+    if (!ids.size) return
+    const ofertas = JSON.parse(localStorage.getItem('chamba-ofertas') ?? '[]') as { id: string }[]
+    localStorage.setItem('chamba-ofertas', JSON.stringify(ofertas.filter(o => !ids.has(o.id))))
+    for (const clave of ['chamba-documentos', 'chamba-ingreso', 'chamba-etapas', 'chamba-cerrados']) {
+      const m = JSON.parse(localStorage.getItem(clave) ?? 'null')
+      if (m && typeof m === 'object' && !Array.isArray(m)) {
+        for (const id of ids) delete m[id]
+        localStorage.setItem(clave, JSON.stringify(m))
+      }
+    }
+  } catch { /* sin almacenamiento */ }
+}
+
 /** Pone las vacantes de la web en las listas que usa toda la app, en el mismo arreglo. */
 function aplicar(r: ResumenPuente) {
+  if (r.puestos) {
+    // Lo que RH eliminó en la web se va también de aquí: el puesto y todo lo suyo (solicitudes, ofertas, documentos, ingreso).
+    const vivos = new Set(r.puestos.map(p => p.id))
+    const idsBorrados = puestos.filter(p => !vivos.has(p.id)).map(p => p.id)
+    if (idsBorrados.length) {
+      for (const id of idsBorrados) puestos.splice(puestos.findIndex(p => p.id === id), 1)
+      limpiarDe(idsBorrados)
+    }
+  }
+  for (const p of r.puestos ?? []) {
+    const i = puestos.findIndex(x => x.id === p.id)
+    if (i >= 0) Object.assign(puestos[i], p); else puestos.push({ ...p })
+  }
   const nuevas: Vacante[] = []
   for (const v of r.vacantes) {
     const i = puestos.findIndex(p => p.id === v.puesto.id)
@@ -69,7 +107,7 @@ export const procesosDeLaWeb = () => resumen?.procesos ?? []
 export const invitacionesDe = (telefono: string) => (resumen?.invitaciones ?? []).filter(i => soloDigitos(i.telefono) === soloDigitos(telefono))
 
 const ETAPAS: Record<string, Paso> = {
-  nuevo: 'nuevo', llamada: 'contactado', documentos: 'contactado', entrevista: 'entrevista',
+  nuevo: 'nuevo', llamada: 'contactado', documentos: 'documentos', entrevista: 'entrevista',
   oferta: 'oferta', ingreso: 'a-alta', contratado: 'contratado',
 }
 export const etapaDeLaWeb = (e: string): Paso | undefined => ETAPAS[e] as (EtapaSeleccion | Paso | undefined)
@@ -78,4 +116,10 @@ export const etapaDeLaWeb = (e: string): Paso | undefined => ETAPAS[e] as (Etapa
 export const procesoWeb = (nombre: string, puestoId: string) => {
   const n = nombre.trim().toLowerCase()
   return procesosDeLaWeb().find(p => p.puestoId === puestoId && p.nombre.trim().toLowerCase() === n)
+}
+
+/** Si RH dio de baja (o ya inició la salida) a esta persona en la web. */
+export const bajaDe = (nombre: string): BajaPuente | undefined => {
+  const n = nombre.trim().toLowerCase()
+  return (resumen?.bajas ?? []).find(b => b.nombre.trim().toLowerCase() === n)
 }

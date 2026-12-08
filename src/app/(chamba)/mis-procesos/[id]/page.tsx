@@ -8,11 +8,12 @@ import { TituloPantalla } from '@/components/proto/TituloPantalla'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
 import { explicaEtapa, nombreEtapa, varianteEtapa } from '@/data/usuario'
+import { bajaDe, procesoWeb } from '@/lib/puente'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { respuestaDe, useRespuestas } from '@/lib/ofertas'
 import { cambioHacia, esCambioDePuesto, puestoQueDeja, useCierres, useProcesosVivos, useQuedadas } from '@/lib/cierre'
 import { RespuestaOferta, TuOferta } from '@/components/proto/TuOferta'
-import { CambiarEtapa } from '@/components/proto/CambiarEtapa'
+import { TusDocumentos } from '@/components/proto/TusDocumentos'
 import { TuPrimerDia } from '@/components/proto/TuPrimerDia'
 import { VacantesParecidas } from '@/components/proto/VacantesParecidas'
 import { etapaForzada, useEtapas } from '@/lib/etapas'
@@ -55,7 +56,10 @@ export default function ProcesoPage() {
   const cerrado = cierreDe(c)
   // Si alguien movió la etapa desde el prototipo, el cierre que traía el dato deja de aplicar.
   const rechazo = forzada && cerrado === rechazoDe(c) ? undefined : cerrado
-  const oferta = c.etapa === 'oferta' && !respuesta ? ofertaDe(c) : null
+  // Lo que se le ofrece es lo que RH mandó en la web (sueldo y fecha de inicio); el resto sale del puesto.
+  const deRH = procesoWeb(c.nombre, c.puesto ?? '')?.oferta
+  const base = c.etapa === 'oferta' && !respuesta ? ofertaDe(c) : null
+  const oferta = base && deRH ? { ...base, sueldo: deRH.sueldo, inicio: deRH.inicio } : base
 
   // Al quedar, lo que sigue es dejar listo su ingreso; después, firmar en la sede.
   const porEntrar = c.etapa === 'a-alta' || c.etapa === 'firma'
@@ -82,16 +86,13 @@ export default function ProcesoPage() {
             <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
             {sede?.municipio ?? '—'}{sede ? `, ${sede.estado}` : ''}
           </p>
-          <div className="mt-4">
-            <CambiarEtapa id={c.id} etapa={c.etapa} forzada={forzada} />
-          </div>
 
           <Badge
             size="sm"
-            variant={rechazo ? 'danger' : varianteEtapa[c.etapa]}
+            variant={rechazo || (c.etapa === 'contratado' && bajaDe(c.nombre)) ? 'danger' : varianteEtapa[c.etapa]}
             className="mt-3 whitespace-nowrap"
           >
-            {rechazo ? 'No seguiste' : nombreEtapa(c.etapa)}
+            {rechazo ? 'No seguiste' : c.etapa === 'contratado' && bajaDe(c.nombre) ? 'Dado de baja' : nombreEtapa(c.etapa)}
           </Badge>
 
           {haciaDonde && (
@@ -178,17 +179,20 @@ export default function ProcesoPage() {
                 <PartyPopper className="mt-0.5 w-5 h-5 shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Ya trabajas en Daystore
+                    {bajaDe(c.nombre) ? 'Tu salida quedó registrada' : 'Ya trabajas en Daystore'}
                   </p>
                   <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
-                    Firmaste tu contrato. Tu primer día es el {fecha(ingresoDe(c))}; llega 15
-                    minutos antes y pregunta por tu supervisor.
+                    {bajaDe(c.nombre)
+                      ? `RH registró tu salida (${bajaDe(c.nombre)?.motivo}). Si tienes dudas, te escribimos por WhatsApp.`
+                      : `Firmaste tu contrato. Tu primer día es el ${fecha(ingresoDe(c))}; llega 15 minutos antes y pregunta por tu supervisor.`}
                   </p>
                 </div>
               </div>
             </Card>
           ) : porEntrar ? (
             <TuPrimerDia c={c} />
+          ) : c.etapa === 'documentos' ? (
+            <TusDocumentos c={c} />
           ) : (
             <Card padding="md" className="mt-4 flex gap-3">
               <Clock className="mt-0.5 w-5 h-5 shrink-0 text-blue-500 dark:text-blue-400" aria-hidden="true" />
