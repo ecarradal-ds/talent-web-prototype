@@ -1,0 +1,81 @@
+'use client'
+
+import { useSyncExternalStore } from 'react'
+import { horarios, sedes } from '@/data/catalogos'
+import { candidatos, puestos, type EtapaSeleccion, type Puesto } from '@/data/personas'
+import type { Paso } from '@/data/procesos'
+import { vacantes, type Vacante } from '@/data/vacantes'
+import { soloDigitos } from '@/data/usuario'
+
+// Puente con la app web de RH (People). Cuando Chamba corre dentro de su iframe, la web le manda
+// lo que RH hace: vacantes publicadas, plazas cubiertas y en qué etapa va cada proceso. Sin backend:
+// va por postMessage y se guarda aquí para que sobreviva a recargar.
+
+export interface VacantePuente { puesto: Puesto; plazas: number; sueldoVisible: boolean; cubierta?: boolean }
+export interface ProcesoPuente { nombre: string; puestoId: string; etapa: string; rechazado: boolean; fechas: Record<string, string>; docs: Record<string, string>; oferta?: { sueldo: number; inicio: string } }
+export interface InvitacionPuente { id: string; telefono: string; nombre: string; puestoId: string }
+export interface ResumenPuente { vacantes: VacantePuente[]; procesos: ProcesoPuente[]; invitaciones?: InvitacionPuente[]; bajas?: unknown[] }
+
+const CLAVE = 'chamba-puente'
+const oyentes = new Set<() => void>()
+const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
+let version = 0
+let resumen: ResumenPuente | null = null
+
+/** Pone las vacantes de la web en las listas que usa toda la app, en el mismo arreglo. */
+function aplicar(r: ResumenPuente) {
+  const nuevas: Vacante[] = []
+  for (const v of r.vacantes) {
+    const i = puestos.findIndex(p => p.id === v.puesto.id)
+    if (i >= 0) Object.assign(puestos[i], v.puesto); else puestos.push({ ...v.puesto })
+    if (v.cubierta || v.plazas <= 0) continue
+    const sede = sedes.find(s => s.id === v.puesto.sede)
+    if (!sede) continue
+    const h = horarios.find(x => x.id === v.puesto.horario)
+    nuevas.push({
+      puesto: puestos.find(p => p.id === v.puesto.id)!,
+      sede,
+      plazas: v.plazas,
+      postulados: candidatos.filter(c => c.puesto === v.puesto.id).length,
+      horario: h ? `${h.dias} · ${h.entrada} a ${h.salida}` : '—',
+      publicada: vacantes.find(x => x.puesto.id === v.puesto.id)?.publicada ?? new Date().toISOString().slice(0, 10),
+      sueldoVisible: v.sueldoVisible && v.puesto.sueldoBase > 0,
+    })
+  }
+  vacantes.splice(0, vacantes.length, ...nuevas)
+}
+
+export function recibirResumen(r: ResumenPuente) {
+  resumen = r
+  try { localStorage.setItem(CLAVE, JSON.stringify(r)) } catch { /* sin almacenamiento */ }
+  aplicar(r)
+  version++
+  oyentes.forEach(f => f())
+}
+
+/** Al cargar en el cliente: retoma lo último que mandó la web, para no mostrar lo viejo mientras llega. */
+export function retomarPuente() {
+  if (resumen) return
+  try {
+    const crudo = localStorage.getItem(CLAVE)
+    if (crudo) { resumen = JSON.parse(crudo) as ResumenPuente; aplicar(resumen); version++ }
+  } catch { /* nada guardado */ }
+}
+
+/** Cambia cada vez que la web manda algo nuevo: úsalo en pantallas que lean vacantes o puestos. */
+export const usePuente = () => useSyncExternalStore(suscribir, () => version, () => 0)
+
+export const procesosDeLaWeb = () => resumen?.procesos ?? []
+export const invitacionesDe = (telefono: string) => (resumen?.invitaciones ?? []).filter(i => soloDigitos(i.telefono) === soloDigitos(telefono))
+
+const ETAPAS: Record<string, Paso> = {
+  nuevo: 'nuevo', llamada: 'contactado', documentos: 'contactado', entrevista: 'entrevista',
+  oferta: 'oferta', ingreso: 'a-alta', contratado: 'contratado',
+}
+export const etapaDeLaWeb = (e: string): Paso | undefined => ETAPAS[e] as (EtapaSeleccion | Paso | undefined)
+
+/** El proceso de la web que corresponde a esta persona y vacante, si RH ya lo movió. */
+export const procesoWeb = (nombre: string, puestoId: string) => {
+  const n = nombre.trim().toLowerCase()
+  return procesosDeLaWeb().find(p => p.puestoId === puestoId && p.nombre.trim().toLowerCase() === n)
+}

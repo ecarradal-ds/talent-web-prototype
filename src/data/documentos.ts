@@ -1,0 +1,34 @@
+// Los documentos que se le piden a la persona al quedar, dichos como se los diría alguien
+// que la quiere ayudar. El catálogo de RH ya dice cuáles pide cada puesto y qué son; aquí
+// está cómo se los explicamos y dónde los consigue.
+
+import { tiposDocumento, type TipoDocumento } from './catalogos'
+import type { Puesto } from './personas'
+
+/** Qué es y de dónde se saca, en un renglón. */
+export const comoConseguirlo: Record<string, string> = {
+  'cert-montacargas': 'Te lo da el curso de operador de montacargas. Si no lo tienes, avísale a RH.',
+  ine: 'Tu credencial para votar, de los dos lados y que se lea.',
+  curp: 'La hoja de tu CURP. Se baja gratis de la página del gobierno.',
+  csf: 'Tu constancia de situación fiscal. Se baja del SAT con tu RFC y contraseña.',
+  nss: 'Tu número de seguridad social. Se baja de la página del IMSS.',
+  domicilio: 'Un recibo de luz, agua o teléfono de los últimos tres meses.',
+  cuenta: 'La carátula de tu estado de cuenta, donde se vea tu CLABE.',
+  acta: 'Tu acta de nacimiento. Sirve la que se baja de internet.',
+  licencia: 'Tu licencia de conducir vigente.',
+  'contrato-prov': 'El contrato que tienes con tu proveedor.',
+}
+
+/** Para qué lo queremos, cuando el documento es de los delicados. */
+export const paraQue: Record<string, string> = {
+  cuenta: 'Solo la usamos para depositarte tu sueldo.',
+  nss: 'Es para darte de alta en el IMSS.',
+  csf: 'Es para tu alta ante el SAT.',
+}
+
+/** Los documentos que pide este puesto, en el orden en que conviene pedirlos. */
+export function documentosDe(puesto: Puesto): TipoDocumento[] {
+  return puesto.documentos
+    .map(id => tiposDocumento.find(t => t.id === id))
+    .filter((t): t is TipoDocumento => Boolean(t))
+}
