@@ -103,3 +103,17 @@ export const tiposDocumento: TipoDocumento[] = [
 
 export const nombre = <T extends { id: string; nombre: string }>(lista: T[], id?: string) =>
   lista.find(x => x.id === id)?.nombre ?? '—'
+
+/** Escolaridad: del nivel más bajo al más alto (el número sirve para comparar contra el mínimo del puesto). */
+export const escolaridades = [
+  { id: 'primaria', nombre: 'Primaria', nivel: 1 },
+  { id: 'secundaria', nombre: 'Secundaria', nivel: 2 },
+  { id: 'prepa-trunca', nombre: 'Prepa trunca', nivel: 3 },
+  { id: 'prepa', nombre: 'Prepa terminada', nivel: 4 },
+  { id: 'lic-trunca', nombre: 'Licenciatura trunca', nivel: 5 },
+  { id: 'lic', nombre: 'Licenciatura terminada', nivel: 6 },
+  { id: 'posgrado', nombre: 'Posgrado', nivel: 7 },
+] as const
+export type EscolaridadId = (typeof escolaridades)[number]['id']
+export const nombreEscolaridad = (id?: string) => escolaridades.find(e => e.id === id)?.nombre
+export const nivelEscolaridad = (id?: string) => escolaridades.find(e => e.id === id)?.nivel ?? 0

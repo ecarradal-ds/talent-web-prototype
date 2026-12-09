@@ -27,6 +27,10 @@ export interface Solicitud {
   /** Qué tan lejos queda la sede de donde está, al postularse: lo ve RH en la web. */
   distanciaKm?: number
   distanciaMin?: number
+  /** Su escolaridad (id de `escolaridades`). */
+  escolaridad?: string
+  /** Ya trabaja en Daystore: su proceso es de crecimiento interno. */
+  esEmpleado?: boolean
 }
 
 const CLAVE = 'chamba-solicitudes'
@@ -74,6 +78,8 @@ export function guardarSolicitud(s: {
   sueldoHasta?: number
   distanciaKm?: number
   distanciaMin?: number
+  escolaridad?: string
+  esEmpleado?: boolean
 }) {
   const nueva: Solicitud = {
     id: `s-${Date.now()}`,
@@ -86,6 +92,8 @@ export function guardarSolicitud(s: {
     sueldoHasta: s.sueldoHasta,
     distanciaKm: s.distanciaKm,
     distanciaMin: s.distanciaMin,
+    escolaridad: s.escolaridad,
+    esEmpleado: s.esEmpleado,
   }
   try { localStorage.setItem(CLAVE, JSON.stringify([...leer(), nueva])) } catch { /* modo privado */ }
   oyentes.forEach(f => f())

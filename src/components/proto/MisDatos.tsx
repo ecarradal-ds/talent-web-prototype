@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { LocateFixed, Mail } from 'lucide-react'
-import { Alert, Badge, Button, Input, Separator } from '@/components/ds'
+import { Alert, Badge, Button, Dropdown, Input, Separator } from '@/components/ds'
+import { escolaridades } from '@/data/catalogos'
 import { VerificarCorreo } from '@/components/proto/VerificarCorreo'
 import { ponerCorreoASolicitudes } from '@/lib/solicitudes'
 import { SubirDocumento } from '@/components/proto/SubirDocumento'
@@ -98,6 +99,18 @@ export function MisDatos() {
             onVerificado={c => { guardar({ correo: c, correoValidado: true }); ponerCorreoASolicitudes(sesion?.telefono ?? '', c); setCambiandoCorreo(false) }}
           />
         )}
+      </div>
+
+      <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">Tu escolaridad</h3>
+      <div className="mt-3">
+        <Dropdown
+          aria-label="Tu escolaridad"
+          placeholder="Elige hasta dónde estudiaste"
+          options={escolaridades.map(e => ({ value: e.id, label: e.nombre }))}
+          value={perfil.escolaridad ?? ''}
+          onChange={v => guardar({ escolaridad: v })}
+          size="lg"
+        />
       </div>
 
       <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">¿Dónde vives?</h3>

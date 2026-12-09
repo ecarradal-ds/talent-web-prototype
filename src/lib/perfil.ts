@@ -13,6 +13,8 @@ export interface Perfil {
   correo?: string
   /** Si ya lo validó con el código que le llegó al correo. */
   correoValidado?: boolean
+  /** Su escolaridad (id de `escolaridades`). */
+  escolaridad?: string
   /** Colonia o referencia de dónde vive. */
   colonia?: string
   /** Segundos de su nota de voz, si la grabó. */
@@ -67,6 +69,7 @@ function leer(): Perfil {
           correo: p.correo,
           correoValidado: p.correoValidado === true && Boolean(p.correo),
           colonia: p.colonia,
+          escolaridad: p.escolaridad,
           notaVoz: p.notaVoz,
           dias: Array.isArray(p.dias) ? p.dias : [],
           turnos: Array.isArray(p.turnos) ? p.turnos : [],

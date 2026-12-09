@@ -15,6 +15,7 @@ import { guardarPerfil, usePerfil } from '@/lib/perfil'
 import { useProcesoDeVacante } from '@/lib/misProcesos'
 import { comoEsElProceso } from '@/data/procesos'
 import { formatoMoneda } from '@/data/personas'
+import { escolaridades } from '@/data/catalogos'
 import { sueldoDicho } from '@/data/descripciones'
 import { usePuente } from '@/lib/puente'
 import { kmA, minutosA, vacantes } from '@/data/vacantes'
@@ -51,12 +52,14 @@ export default function PostularmePage() {
   // Lo que ya dio antes —aquí o en su perfil— no se le vuelve a pedir.
   const [experienciaEscrita, setExperiencia] = useState<Experiencia>()
   const [codigo, setCodigo] = useState('')
+  const [escolaridadEscrita, setEscolaridad] = useState<string | null>(null)
   // Con cuenta no hay que llenar nada; el formulario solo sale si lo pide.
   const [editando, setEditando] = useState(false)
   const yaAqui = useProcesoDeVacante(sesion, id)
   const perfil = usePerfil()
   // Su correo, si ya lo validó antes: se le enseña y no se le vuelve a pedir.
   const correoValidado = perfil.correoValidado ? perfil.correo : undefined
+  const escolaridad = escolaridadEscrita ?? perfil.escolaridad ?? ''
   const experiencia = experienciaEscrita ?? { segundos: perfil.notaVoz, archivo: perfil.cv }
 
   if (!v) {
@@ -101,11 +104,12 @@ export default function PostularmePage() {
     && digitos.length === 10
     && !errorRango
 
-  const guardar = () => {
+  const guardar = (esEmpleado = false) => {
     // Su experiencia es suya, no de esta vacante: se queda en el perfil para la siguiente.
     if (!perfil.telefono || perfil.telefono === digitos) {
       guardarPerfil({
         telefono: digitos,
+        escolaridad: escolaridad || undefined,
         notaVoz: experiencia.segundos,
         cv: experiencia.archivo,
       })
@@ -119,6 +123,8 @@ export default function PostularmePage() {
       sueldoHasta: nHasta,
       distanciaKm: ubicacion ? Math.round(kmA(elegida.sede, ubicacion)) : undefined,
       distanciaMin: ubicacion ? minutosA(elegida.sede, ubicacion) : undefined,
+      escolaridad: escolaridad || undefined,
+      esEmpleado,
     })
     // Con la cuenta ya creada (WhatsApp), lo que sigue es el correo, salvo que ya lo tenga validado.
     setPaso(correoValidado ? 'listo' : 'correo')
@@ -126,7 +132,7 @@ export default function PostularmePage() {
 
   /** Si ya tiene cuenta con ese celular, no hay nada que verificar. */
   const continuar = () => {
-    if (sesion && sesion.telefono === digitos) return guardar()
+    if (sesion && sesion.telefono === digitos) return guardar(sesion.esEmpleado)
     setCodigo('')
     setPaso('codigo')
   }
@@ -139,7 +145,7 @@ export default function PostularmePage() {
       nombre: persona?.nombre ?? nombre.trim(),
       esEmpleado: Boolean(persona?.esEmpleado),
     })
-    guardar()
+    guardar(Boolean(persona?.esEmpleado))
   }
 
   // CA-2 y CA-3: a la misma vacante no se postula dos veces.
@@ -322,6 +328,16 @@ export default function PostularmePage() {
             {sueldoDicho(elegida)}
           </p>
         </Card>
+
+        <Dropdown
+          className="mt-4"
+          label="Tu escolaridad"
+          placeholder="Elige hasta dónde estudiaste"
+          options={escolaridades.map(e => ({ value: e.id, label: e.nombre }))}
+          value={escolaridad}
+          onChange={setEscolaridad}
+          size="lg"
+        />
 
         <Separator className="my-6" />
 
