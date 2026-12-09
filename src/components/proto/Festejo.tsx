@@ -4,22 +4,12 @@ import { useEffect, useState } from 'react'
 import { PartyPopper } from 'lucide-react'
 
 const colores = ['bg-amber-400', 'bg-blue-500', 'bg-emerald-500', 'bg-pink-500', 'bg-violet-500']
-const CLAVE = 'chamba-festejos'
-
-const yaFestejado = (id: string) => {
-  try { return (JSON.parse(localStorage.getItem(CLAVE) ?? '[]') as string[]).includes(id) } catch { return false }
-}
-const marcar = (id: string) => {
-  try { localStorage.setItem(CLAVE, JSON.stringify([...(JSON.parse(localStorage.getItem(CLAVE) ?? '[]') as string[]), id])) } catch { /* modo privado */ }
-}
-
-/** Cuando la persona queda contratada: confeti y felicitación, una sola vez por proceso. Se cierra solo a los 6 segundos. */
+/** Cuando la persona queda contratada: confeti y felicitación, cada vez que abre ese proceso mientras está contratada. Se cierra solo a los 6 segundos. */
 export function Festejo({ proceso, nombre }: { proceso: string; nombre: string }) {
+  // `proceso` vuelve a disparar el festejo si cambia de uno a otro.
   const [ver, setVer] = useState(false)
 
   useEffect(() => {
-    if (yaFestejado(proceso)) return
-    marcar(proceso)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVer(true)
     const t = setTimeout(() => setVer(false), 6000)
@@ -28,7 +18,7 @@ export function Festejo({ proceso, nombre }: { proceso: string; nombre: string }
 
   if (!ver) return null
   return (
-    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden sm:[.marco-tel_&]:absolute" role="status" aria-live="polite">
       <style>{'@keyframes confeti-cae{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:.9}}'}</style>
       {Array.from({ length: 40 }, (_, i) => (
         <span
