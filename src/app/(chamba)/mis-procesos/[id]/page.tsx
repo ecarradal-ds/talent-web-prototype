@@ -1,5 +1,7 @@
 'use client'
 
+import { Festejo } from '@/components/proto/Festejo'
+import { entregaDe, useEntregas } from '@/lib/documentos'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowRightLeft, Briefcase, Check, Clock, MapPin, PartyPopper, PenLine, XCircle } from 'lucide-react'
 import { Alert, Badge, Button, Card, Separator } from '@/components/ds'
@@ -34,6 +36,7 @@ export default function ProcesoPage() {
   const vivos = useProcesosVivos(procesos)
   const quedadas = useQuedadas()
   const cierreDe = useCierres(procesos)
+  const entregas = useEntregas()
   const c = procesos.find(x => x.id === id)
 
   if (!c) {
@@ -73,6 +76,9 @@ export default function ProcesoPage() {
     : undefined
   const todos = pasosDe(c)
   const pasos = rechazo ? todos.filter(p => p.cumplido) : todos
+  // Ya mandó sus documentos y RH aún no los aprueba: ese paso queda «pendiente de aprobación».
+  const documentosEnviados = Boolean(entregaDe(entregas, c.id).enviado)
+  const enRevision = (etapa: string, cumplido: boolean) => etapa === 'documentos' && !cumplido && c.etapa === 'documentos' && documentosEnviados
 
   return (
     <>
@@ -158,6 +164,7 @@ export default function ProcesoPage() {
             </>
           ) : c.etapa === 'contratado' ? (
             <Card padding="md" className="mt-4 flex flex-col gap-3">
+              {!bajaDe(c.nombre) && <Festejo proceso={c.id} nombre={c.nombre} />}
               <div className="flex items-start gap-3">
                 <PartyPopper className="mt-0.5 w-5 h-5 shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
                 <div className="min-w-0">
@@ -197,7 +204,7 @@ export default function ProcesoPage() {
                       'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold',
                       paso.cumplido
                         ? 'border-blue-500 bg-blue-500 text-white'
-                        : 'border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500',
+                        : enRevision(paso.etapa, paso.cumplido) ? 'border-blue-500 bg-white text-blue-600 dark:bg-slate-800 dark:text-blue-400' : 'border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500',
                     )}
                     aria-hidden="true"
                   >
@@ -219,12 +226,12 @@ export default function ProcesoPage() {
                     'text-base',
                     paso.cumplido
                       ? 'font-medium text-slate-900 dark:text-slate-100'
-                      : 'text-slate-400 dark:text-slate-500',
+                      : enRevision(paso.etapa, paso.cumplido) ? 'font-medium text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500',
                   )}>
-                    {paso.texto}
+                    {enRevision(paso.etapa, paso.cumplido) ? 'Pendiente de aprobación de documentos' : paso.texto}
                   </p>
                   <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                    {paso.fecha ? fecha(paso.fecha) : 'Todavía no pasa'}
+                    {paso.fecha ? fecha(paso.fecha) : enRevision(paso.etapa, paso.cumplido) ? 'RH los está revisando' : 'Todavía no pasa'}
                   </p>
                 </div>
               </li>
