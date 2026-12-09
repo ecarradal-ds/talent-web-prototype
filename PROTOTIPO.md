@@ -13,8 +13,8 @@ sin llamadas de red. Nada se guarda (a lo mucho estado de React y `localStorage`
 ## Qué hay y dónde
 
 Chamba es **PWA mobile first**: se usa desde el navegador del celular o de la computadora y,
-si la persona quiere, la instala. En la computadora se dibuja dentro de un marco de teléfono
-para que el equipo vea cómo le llega al candidato.
+si la persona quiere, la instala. Es responsiva: en pantalla grande se ve como web (menú de
+lado) y en el celular, con el menú abajo. No hay selector de vista (2026-12-09).
 
 `/` manda a `/vacantes`, que también es el `start_url` del manifest.
 
@@ -135,20 +135,12 @@ ubicación de verdad, se cambia ahí y lo demás queda igual.
 Es la misma app en los dos lados, con el mismo design system: lo que cambia es dónde cae el
 menú y cuánto aire tiene alrededor (`src/app/(chamba)/layout.tsx`).
 
-- **En el teléfono** va a pantalla completa y el menú es **de lado, a un toque**: se abre con
-  el botón de barras del encabezado (`MenuLateral`), con los mismos destinos y las mismas
-  palabras que el de la computadora, y se cierra al elegir, al tocar afuera o con la X. Al
-  pie va **su cuenta**, con su nombre y su celular, que aquí no abre menú: lleva derecho a su
-  perfil, que es lo que va a buscar; el tema vive arriba, en la barra. Arriba
-  van además el **buscador de empleos** —desde cualquier pantalla, lleva a Vacantes con lo que
-  escribió (`/vacantes?buscar=…`)—, lo que la pantalla ofrezca —en Vacantes, el **filtro**— y
-  el cambio de tema, que es lo único igual en todas. El buscador va **solo donde hay una lista que filtrar**, y busca lo
-  de esa pantalla: en Vacantes y donde se anda viendo chamba, empleos; en Mis procesos, «Busca
-  un proceso», que filtra los suyos por puesto y por lugar. En las demás —Ayuda, Mi perfil, entrar, el
-  código— no va, y el cambio de tema se queda igual al extremo, para que su lugar no cambie de
-  pantalla a pantalla. Buscar y filtrar están arriba y no dentro
-  de la lista: en el teléfono no tiene caso tenerlos dos veces. Las barras de acción se pegan al
-  fondo de la pantalla.
+- **En el celular** (debajo de `lg`) va a pantalla completa y el menú son **pestañas abajo**, al
+  alcance del pulgar (`BarraInferior`). Como abajo no hay pie donde poner la cuenta, **Mi perfil** y
+  **Entrar** van en las pestañas, y el encabezado enseña el logo; arriba van además el
+  **buscador** —solo donde hay una lista que filtrar: empleos en Vacantes, «Busca un proceso» en
+  Mis procesos—, lo que la pantalla ofrezca —en Vacantes, el **filtro**— y el cambio de tema. Las
+  barras de acción se pegan al fondo, encima de las pestañas.
 - **De `lg` para arriba** se arma como la app de RH: un **menú de un lado** de ancho completo,
   con el logo arriba y, al pie, **quién está usando la app** —su nombre y su celular, y al
   tocarlo su perfil, el tema y salir (`UsuarioLateral`)—, como en las consolas de Daystore.
@@ -164,7 +156,7 @@ menú y cuánto aire tiene alrededor (`src/app/(chamba)/layout.tsx`).
   `aria-label`. Las pantallas no se reescribieron; el marco centra su `main` con variantes de
   Tailwind (`lg:[&_main]:max-w-4xl`), y lo que es solo de la vista web se cuelga de
   `.vista-web`.
-- **En tableta** la columna se centra y el menú sigue abajo.
+- **En tableta** el menú sigue abajo.
 
 En la web, cada empleo de la lista enseña además **de qué se trata en una frase, su horario y
 cuántos lugares hay**; en el teléfono eso se queda fuera a propósito, porque ahí la tarjeta
@@ -183,17 +175,9 @@ te regresas—, y así se brinca de una a otra sin volver a la lista. La columna
 nuevo con cada vacante que abre, sin la que está viendo. Esa pantalla es la única más ancha
 que el resto, porque es la única que lleva algo al lado.
 
-En la barra ámbar de prototipo se elige cuál ver, y son **tres**: **Web**, **Menú de lado** y
-**Menú abajo**. Las dos últimas son la app en un marco de teléfono, con la única diferencia
-de dónde vive el menú —de lado, a un toque del botón de barras, o en pestañas abajo, al
-alcance del pulgar—, y están las dos para poder compararlas en una demo sin cambiar de rama.
-
-Con el menú abajo no hay pie donde poner la cuenta, así que ahí **Mi perfil** y **Entrar**
-vuelven a la lista de pestañas, y el encabezado enseña el logo en vez del botón de barras.
-
-Se guarda en `chamba-vista` (`src/lib/vista.ts`) y el que decide es `MarcoChamba`
-(`src/components/proto/MarcoChamba.tsx`). En un teléfono de verdad el marco no se dibuja y el
-cambiador ni sale: solo existe de `sm` para arriba.
+**Ya no hay selector de vista** (2026-12-09, decisión de Eduardo): se quitaron la barra ámbar
+con «Web / Menú abajo», el marco de teléfono y el menú de lado del celular (`MenuLateral`). El
+que decide es el ancho de la pantalla, en `MarcoChamba` (`src/components/proto/MarcoChamba.tsx`).
 
 ## Qué vacantes se ven
 

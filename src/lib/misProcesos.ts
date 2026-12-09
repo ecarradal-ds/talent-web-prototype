@@ -33,8 +33,10 @@ export function useMisProcesos(sesion: Sesion | null): Proceso[] {
       // Lo que RH tiene en la web manda sobre todo lo demás: si la contrataron allá, aquí también.
       const web = procesoWeb(c.nombre, c.puesto ?? '')
       const deWeb = web && !web.rechazado ? etapaDeLaWeb(web.etapa) : undefined
-      if (deWeb) return { ...c, etapa: deWeb }
-      if (respuestaDe(respuestas, c.id)?.valor === 'acepto') return { ...c, etapa: 'a-alta' as const }
+      const acepto = respuestaDe(respuestas, c.id)?.valor === 'acepto'
+      // Si ya aceptó y la web todavía no se entera (sigue en «oferta»), manda su respuesta: es más nueva.
+      if (deWeb && !(deWeb === 'oferta' && acepto)) return { ...c, etapa: deWeb }
+      if (acepto) return { ...c, etapa: 'a-alta' as const }
       const forzada = etapaForzada(etapas, c.id)
       return forzada ? { ...c, etapa: forzada } : c
     })

@@ -3,11 +3,9 @@
 import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Menu, Moon, Search, Sun } from 'lucide-react'
+import { ArrowLeft, Moon, Search, Sun } from 'lucide-react'
 import { Button, Input, Logo } from '@/components/ds'
 import { useTheme } from '@/context/ThemeContext'
-import { MenuLateral } from '@/components/proto/MenuLateral'
-import { useVista } from '@/lib/vista'
 import { cn } from '@/lib/utils'
 
 /** Qué se busca desde la barra de arriba, o nada si en esa pantalla no se busca. */
@@ -69,9 +67,6 @@ export function Encabezado({
   soloEnTelefono?: boolean
 }) {
   const { theme, toggleTheme } = useTheme()
-  const [menu, setMenu] = useState(false)
-  // Con el menú abajo no hay cajón que abrir: ahí la esquina la ocupa el logo.
-  const conCajon = useVista() !== 'inferior'
 
   return (
     <>
@@ -95,20 +90,8 @@ export function Encabezado({
             <ArrowLeft className="w-6 h-6" aria-hidden="true" />
           </Link>
         ) : (
-          conCajon ? (
-            /* El menú del teléfono; en la web ya está de un lado y aquí estorbaría. */
-            <button
-              type="button"
-              aria-label="Abrir el menú"
-              aria-expanded={menu}
-              onClick={() => setMenu(true)}
-              className="-ml-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:[.vista-web_&]:hidden dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <Menu className="w-6 h-6" aria-hidden="true" />
-            </button>
-          ) : (
-            <Logo variant="horizontal" size="xs" theme="auto" className="shrink-0" />
-          )
+          // En el celular el menú va abajo: la esquina la ocupa el logo.
+          <Logo variant="horizontal" size="xs" theme="auto" className="shrink-0" />
         )}
 
         {/* Buscar empleos, a la mano desde donde esté. En la web vive dentro de Vacantes. */}
@@ -141,8 +124,6 @@ export function Encabezado({
           />
         </span>
       </header>
-
-      {conCajon && <MenuLateral abierto={menu} cerrar={() => setMenu(false)} />}
     </>
   )
 }

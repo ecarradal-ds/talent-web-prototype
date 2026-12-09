@@ -28,7 +28,12 @@ export const MOTIVOS = [
 const CLAVE = 'chamba-ofertas'
 const VACIO: Respuesta[] = []
 const oyentes = new Set<() => void>()
-const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
+// También escucha `storage`: así se entera de lo que llega de la base (src/lib/sincronia.ts) o de otra pestaña.
+const suscribir = (f: () => void) => {
+  oyentes.add(f)
+  window.addEventListener('storage', f)
+  return () => { oyentes.delete(f); window.removeEventListener('storage', f) }
+}
 
 let cache: { crudo: string | null; valor: Respuesta[] } = { crudo: null, valor: VACIO }
 

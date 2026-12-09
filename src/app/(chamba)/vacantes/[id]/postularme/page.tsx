@@ -11,7 +11,8 @@ import { VerificarCorreo } from '@/components/proto/VerificarCorreo'
 import { MiExperiencia, type Experiencia } from '@/components/proto/MiExperiencia'
 import { Toques } from '@/components/proto/MisDatos'
 import { useUsuario } from '@/context/UsuarioContext'
-import { formatoTelefono, identificar, soloDigitos } from '@/data/usuario'
+import { formatoTelefono, soloDigitos } from '@/data/usuario'
+import { buscarCuenta, registrarCuenta } from '@/lib/cuentas'
 import { guardarSolicitud, ponerCorreoASolicitudes } from '@/lib/solicitudes'
 import { guardarPerfil, TURNOS, usePerfil } from '@/lib/perfil'
 import { useProcesoDeVacante } from '@/lib/misProcesos'
@@ -148,7 +149,7 @@ export default function PostularmePage() {
 
   /** El código crea la cuenta: en el prototipo cualquiera de cuatro números sirve. */
   const confirmarCodigo = () => {
-    const persona = identificar(digitos)
+    const persona = buscarCuenta(digitos)
     entrar({
       telefono: digitos,
       nombre: persona?.nombre ?? nombre.trim(),
@@ -246,6 +247,7 @@ export default function PostularmePage() {
     const verificado = (correo: string) => {
       guardarPerfil({ correo, correoValidado: true })
       ponerCorreoASolicitudes(digitos, correo)
+      registrarCuenta({ telefono: digitos, nombre: sesion?.nombre ?? nombre, correo })
       setPaso('listo')
     }
     return (

@@ -34,7 +34,7 @@ export default function DocumentosPage() {
     )
   }
 
-  // Antes de quedar se pide solo la constancia fiscal (documento de verificación); al aceptar la oferta, INE, NSS, cuenta y los extras del puesto.
+  // Antes de quedar se pide solo la constancia fiscal (documento de verificación); al aceptar la oferta, INE, CURP, acta, comprobante de domicilio, NSS, cuenta y los extras del puesto.
   const enIngreso = pasoVisible(c.etapa) === 'a-alta' || c.etapa === 'contratado'
   const puesto = puestos.find(p => p.id === c.puesto)
   const docs = enIngreso ? (puesto ? documentosExtras(puesto) : []) : documentosEsenciales()

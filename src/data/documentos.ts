@@ -16,7 +16,6 @@ export const comoConseguirlo: Record<string, string> = {
   cuenta: 'La carátula de tu estado de cuenta, donde se vea tu CLABE.',
   acta: 'Tu acta de nacimiento. Sirve la que se baja de internet.',
   licencia: 'Tu licencia de conducir vigente.',
-  'contrato-prov': 'El contrato que tienes con tu proveedor.',
 }
 
 /** Para qué lo queremos, cuando el documento es de los delicados. */
@@ -26,15 +25,15 @@ export const paraQue: Record<string, string> = {
   csf: 'Es para tu alta ante el SAT.',
 }
 
-/** Lo único que RH pide en la etapa Documentos para pasar a entrevista: la Constancia de Situación Fiscal certificada («Documento de verificación»). INE, NSS y cuenta se piden al aceptar la oferta. */
+/** Lo único que RH pide en la etapa Documentos para pasar a entrevista: la Constancia de Situación Fiscal certificada («Documento de verificación»). INE, CURP, acta, comprobante de domicilio, NSS y cuenta se piden al aceptar la oferta. */
 export function documentosEsenciales(): TipoDocumento[] {
   return ['csf']
     .map(id => tiposDocumento.find(t => t.id === id))
     .filter((t): t is TipoDocumento => Boolean(t))
 }
 
-/** Los que se piden a todo ingreso al aceptar la oferta (INE, NSS y cuenta bancaria; con la constancia son los 4 obligatorios). */
-export const IDS_INGRESO = ['ine', 'nss', 'cuenta']
+/** Los que se piden a todo ingreso al aceptar la oferta (con la constancia son los obligatorios para ingresar). */
+export const IDS_INGRESO = ['ine', 'curp', 'acta', 'domicilio', 'nss', 'cuenta']
 
 export const documentosDeIngreso = (): TipoDocumento[] =>
   IDS_INGRESO.map(id => tiposDocumento.find(t => t.id === id)).filter((t): t is TipoDocumento => Boolean(t))
@@ -51,6 +50,12 @@ export const documentosExtras = (puesto: Puesto): TipoDocumento[] => [...documen
 /** Los documentos que pide este puesto, en el orden en que conviene pedirlos. */
 export function documentosDe(puesto: Puesto): TipoDocumento[] {
   return puesto.documentos
-    .map(id => tiposDocumento.find(t => t.id === id))
+    .map(id => tiposDocumento.find(t => t.id === id) ?? creadoPorRH(id))
     .filter((t): t is TipoDocumento => Boolean(t))
+}
+
+/** RH puede crear documentos al armar la vacante; llegan como `nuevo:<nombre>`. */
+function creadoPorRH(id: string): TipoDocumento | undefined {
+  if (!id.startsWith('nuevo:')) return undefined
+  return { id, nombre: id.slice(6), campos: [], validaciones: [], seguridad: 'Normal', descripcionIA: '', obligatorioEn: 0 }
 }

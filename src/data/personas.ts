@@ -1,4 +1,5 @@
-// Puestos, candidatos, colaboradores y proveedores de ejemplo. Todas las personas son ficticias.
+import { alDia } from '@/lib/fechasDemo'
+// Puestos, candidatos y colaboradores de ejemplo. Todas las personas son ficticias.
 // Copiado de `src/data/personas.ts` de people-management-prototype: Chamba y la app web de RH
 // leen los mismos datos.
 
@@ -51,53 +52,40 @@ export interface Candidato {
   puesto?: string; etapa: EtapaSeleccion; fecha: string; alerta?: 'lista-negra' | 'reingreso'
 }
 export const candidatos: Candidato[] = [
-  { id: 'c1', nombre: 'Luis Alberto Mendoza Ríos', telefono: '55 1234 5678', municipio: 'Coacalco', distanciaMin: 12, experiencia: '2 años en reparto', origen: 'Facebook', puesto: 'p-op-coacalco', etapa: 'entrevista', fecha: '2026-10-24' },
-  { id: 'c2', nombre: 'Karla Daniela Ortiz Vega', telefono: '55 2345 6789', municipio: 'Tultitlán', distanciaMin: 22, experiencia: '1 año en almacén', origen: 'Link directo', puesto: 'p-op-coacalco', etapa: 'pruebas', fecha: '2026-10-22' },
-  { id: 'c3', nombre: 'Jorge Iván Salinas Cruz', telefono: '81 3456 7890', municipio: 'Monterrey', distanciaMin: 18, experiencia: '8 meses montacargas', origen: 'Facebook', puesto: 'p-alm-mty', etapa: 'oferta', fecha: '2026-10-20' },
-  { id: 'c4', nombre: 'María Fernanda Luna Pérez', telefono: '81 4567 8901', municipio: 'Guadalupe', distanciaMin: 25, experiencia: 'Sin experiencia', origen: 'Referido', puesto: 'p-alm-mty', etapa: 'nuevo', fecha: '2026-10-28' },
-  { id: 'c5', nombre: 'Ricardo Emilio Torres Nava', telefono: '55 5678 9012', municipio: 'Azcapotzalco', distanciaMin: 9, experiencia: '3 años en picking', origen: 'Reingreso', puesto: 'p-pick-alm', etapa: 'a-alta', fecha: '2026-10-19', alerta: 'reingreso' },
-  { id: 'c6', nombre: 'Ana Sofía Herrera Campos', telefono: '55 6789 0123', municipio: 'Ecatepec', distanciaMin: 35, experiencia: '1 año en reparto', origen: 'Facebook', puesto: 'p-op-coacalco', etapa: 'contactado', fecha: '2026-10-26' },
-  { id: 'c7', nombre: 'Héctor Manuel Pacheco Gil', telefono: '55 7890 1234', municipio: 'Tlalnepantla', distanciaMin: 20, experiencia: '2 años en almacén', origen: 'Facebook', puesto: 'p-pick-alm', etapa: 'entrevista', fecha: '2026-10-25', alerta: 'lista-negra' },
-  { id: 'c8', nombre: 'Valeria Ximena Rojas León', telefono: '72 8901 2345', municipio: 'Metepec', distanciaMin: 15, experiencia: 'Auxiliar administrativo', origen: 'Link directo', puesto: 'p-aux-rh', etapa: 'entrevista', fecha: '2026-10-23' },
-  { id: 'c9', nombre: 'Diego Armando Fuentes Solís', telefono: '55 9012 3456', municipio: 'Coacalco', distanciaMin: 6, experiencia: '6 meses en reparto', origen: 'Facebook', puesto: 'p-op-coacalco', etapa: 'nuevo', fecha: '2026-10-29' },
-  { id: 'c10', nombre: 'Paola Guadalupe Castro Ruiz', telefono: '81 0123 4567', municipio: 'San Nicolás', distanciaMin: 28, experiencia: '1 año en almacén', origen: 'Facebook', puesto: 'p-alm-mty', etapa: 'contactado', fecha: '2026-10-27' },
+  { id: 'c1', nombre: 'Luis Alberto Mendoza Ríos', telefono: '55 1234 5678', municipio: 'Coacalco', distanciaMin: 12, experiencia: '2 años en reparto', origen: 'Facebook', puesto: 'p-op-coacalco', etapa: 'entrevista', fecha: alDia('2026-10-24') },
+  { id: 'c2', nombre: 'Karla Daniela Ortiz Vega', telefono: '55 2345 6789', municipio: 'Tultitlán', distanciaMin: 22, experiencia: '1 año en almacén', origen: 'Link directo', puesto: 'p-op-coacalco', etapa: 'pruebas', fecha: alDia('2026-10-22') },
+  { id: 'c3', nombre: 'Jorge Iván Salinas Cruz', telefono: '81 3456 7890', municipio: 'Monterrey', distanciaMin: 18, experiencia: '8 meses montacargas', origen: 'Facebook', puesto: 'p-alm-mty', etapa: 'oferta', fecha: alDia('2026-10-20') },
+  { id: 'c4', nombre: 'María Fernanda Luna Pérez', telefono: '81 4567 8901', municipio: 'Guadalupe', distanciaMin: 25, experiencia: 'Sin experiencia', origen: 'Referido', puesto: 'p-alm-mty', etapa: 'nuevo', fecha: alDia('2026-10-28') },
+  { id: 'c5', nombre: 'Ricardo Emilio Torres Nava', telefono: '55 5678 9012', municipio: 'Azcapotzalco', distanciaMin: 9, experiencia: '3 años en picking', origen: 'Reingreso', puesto: 'p-pick-alm', etapa: 'a-alta', fecha: alDia('2026-10-19'), alerta: 'reingreso' },
+  { id: 'c6', nombre: 'Ana Sofía Herrera Campos', telefono: '55 6789 0123', municipio: 'Ecatepec', distanciaMin: 35, experiencia: '1 año en reparto', origen: 'Facebook', puesto: 'p-op-coacalco', etapa: 'contactado', fecha: alDia('2026-10-26') },
+  { id: 'c7', nombre: 'Héctor Manuel Pacheco Gil', telefono: '55 7890 1234', municipio: 'Tlalnepantla', distanciaMin: 20, experiencia: '2 años en almacén', origen: 'Facebook', puesto: 'p-pick-alm', etapa: 'entrevista', fecha: alDia('2026-10-25'), alerta: 'lista-negra' },
+  { id: 'c8', nombre: 'Valeria Ximena Rojas León', telefono: '72 8901 2345', municipio: 'Metepec', distanciaMin: 15, experiencia: 'Auxiliar administrativo', origen: 'Link directo', puesto: 'p-aux-rh', etapa: 'entrevista', fecha: alDia('2026-10-23') },
+  { id: 'c9', nombre: 'Diego Armando Fuentes Solís', telefono: '55 9012 3456', municipio: 'Coacalco', distanciaMin: 6, experiencia: '6 meses en reparto', origen: 'Facebook', puesto: 'p-op-coacalco', etapa: 'nuevo', fecha: alDia('2026-10-29') },
+  { id: 'c10', nombre: 'Paola Guadalupe Castro Ruiz', telefono: '81 0123 4567', municipio: 'San Nicolás', distanciaMin: 28, experiencia: '1 año en almacén', origen: 'Facebook', puesto: 'p-alm-mty', etapa: 'contactado', fecha: alDia('2026-10-27') },
   // Miguel Ángel (e2) ya trabaja aquí y se está moviendo de puesto: es el empleado que trae
   // Chamba en la demo, y así sus dos procesos se ven igual aquí y en People.
-  { id: 'c11', nombre: 'Miguel Ángel Flores Díaz', telefono: '55 3344 5566', municipio: 'Coacalco', distanciaMin: 10, experiencia: '1 año en reparto en Daystore', origen: 'Referido', puesto: 'p-capturista-alm', etapa: 'oferta', fecha: '2026-11-18' },
-  { id: 'c12', nombre: 'Miguel Ángel Flores Díaz', telefono: '55 3344 5566', municipio: 'Coacalco', distanciaMin: 10, experiencia: '1 año en reparto en Daystore', origen: 'Referido', puesto: 'p-pick-alm', etapa: 'a-alta', fecha: '2026-11-25' },
+  { id: 'c11', nombre: 'Miguel Ángel Flores Díaz', telefono: '55 3344 5566', municipio: 'Coacalco', distanciaMin: 10, experiencia: '1 año en reparto en Daystore', origen: 'Referido', puesto: 'p-capturista-alm', etapa: 'oferta', fecha: alDia('2026-11-18') },
+  { id: 'c12', nombre: 'Miguel Ángel Flores Díaz', telefono: '55 3344 5566', municipio: 'Coacalco', distanciaMin: 10, experiencia: '1 año en reparto en Daystore', origen: 'Referido', puesto: 'p-pick-alm', etapa: 'a-alta', fecha: alDia('2026-11-25') },
   // Un proceso que no se dio: sirve para mostrar cómo se le explica a la persona.
-  { id: 'c13', nombre: 'Miguel Ángel Flores Díaz', telefono: '55 3344 5566', municipio: 'Coacalco', distanciaMin: 10, experiencia: '1 año en reparto en Daystore', origen: 'Referido', puesto: 'p-sup-almacen', etapa: 'entrevista', fecha: '2026-10-15' },
+  { id: 'c13', nombre: 'Miguel Ángel Flores Díaz', telefono: '55 3344 5566', municipio: 'Coacalco', distanciaMin: 10, experiencia: '1 año en reparto en Daystore', origen: 'Referido', puesto: 'p-sup-almacen', etapa: 'entrevista', fecha: alDia('2026-10-15') },
 ]
 
 export type EstadoColaborador = 'Activo' | 'En proceso de baja' | 'Baja' | 'Suspendido'
 export interface Colaborador {
   id: string; numero: string; nombre: string; curp: string; rfc: string; nss: string
-  puesto: string; tenant: string; estado: EstadoColaborador; ingreso: string; sueldo: number
+  puesto: string; estado: EstadoColaborador; ingreso: string; sueldo: number
   odoo: 'Sincronizado' | 'Pendiente' | 'No aplica' | 'Error'; documentosCompletos: boolean
 }
 export const colaboradores: Colaborador[] = [
-  { id: 'e1', numero: 'DS-10231', nombre: 'Juan Carlos Ramírez Ortega', curp: 'RAOJ900512HMCMRN04', rfc: 'RAOJ900512KX3', nss: '12169012345', puesto: 'p-sup-coacalco', tenant: 'daystore', estado: 'Activo', ingreso: '2023-03-15', sueldo: 17800, odoo: 'Sincronizado', documentosCompletos: true },
-  { id: 'e2', numero: 'DS-10877', nombre: 'Miguel Ángel Flores Díaz', curp: 'FODM950220HMCLZG09', rfc: 'FODM950220T41', nss: '21149512345', puesto: 'p-op-coacalco', tenant: 'daystore', estado: 'Activo', ingreso: '2025-11-02', sueldo: 9800, odoo: 'Sincronizado', documentosCompletos: true },
-  { id: 'e3', numero: 'DS-11042', nombre: 'Laura Patricia Gómez Silva', curp: 'GOSL980714MNLMLR02', rfc: 'GOSL980714PA2', nss: '43169812345', puesto: 'p-alm-mty', tenant: 'daystore', estado: 'Activo', ingreso: '2026-02-10', sueldo: 9800, odoo: 'Sincronizado', documentosCompletos: false },
-  { id: 'e4', numero: 'DS-11210', nombre: 'Óscar Eduardo Vargas Peña', curp: 'VAPO920303HMCRXS01', rfc: 'VAPO920303MZ8', nss: '15119212345', puesto: 'p-mont-tol', tenant: 'daystore', estado: 'En proceso de baja', ingreso: '2024-06-01', sueldo: 12100, odoo: 'Sincronizado', documentosCompletos: true },
-  { id: 'e5', numero: 'DS-11388', nombre: 'Daniela Alejandra Ruiz Méndez', curp: 'RUMD000101MDFZNN06', rfc: 'RUMD000101QW5', nss: '32170012345', puesto: 'p-pick-alm', tenant: 'daystore', estado: 'Activo', ingreso: '2026-09-28', sueldo: 8900, odoo: 'Pendiente', documentosCompletos: true },
-  { id: 'e6', numero: 'DS-11401', nombre: 'Fernando Javier Morales Cano', curp: 'MOCF970808HDFRNR03', rfc: 'MOCF970808HT2', nss: '18149712345', puesto: 'p-op-patri', tenant: 'daystore', estado: 'Activo', ingreso: '2026-10-05', sueldo: 9200, odoo: 'Error', documentosCompletos: true },
-  { id: 'e7', numero: 'DS-09875', nombre: 'Gabriela Isabel Navarro Soto', curp: 'NASG880415MDFVTB07', rfc: 'NASG880415LM9', nss: '27108812345', puesto: 'p-aux-rh', tenant: 'daystore', estado: 'Activo', ingreso: '2022-01-17', sueldo: 15200, odoo: 'Sincronizado', documentosCompletos: true },
-  { id: 'e8', numero: 'DS-10544', nombre: 'Roberto Iván Castillo Lara', curp: 'CALR910930HMCSRB05', rfc: 'CALR910930AB4', nss: '33119112345', puesto: 'p-analista-fin', tenant: 'daystore', estado: 'Activo', ingreso: '2024-08-12', sueldo: 20500, odoo: 'Sincronizado', documentosCompletos: true },
-  { id: 'e9', numero: 'PR-00112', nombre: 'Alejandro Benítez Uribe', curp: 'BEUA960612HMCNRL08', rfc: 'BEUA960612XY1', nss: '41149612345', puesto: 'p-pick-alm', tenant: 'logistica-agil', estado: 'Activo', ingreso: '2026-07-01', sueldo: 0, odoo: 'No aplica', documentosCompletos: true },
-  { id: 'e10', numero: 'PR-00113', nombre: 'Brenda Lizbeth Aguilar Mora', curp: 'AUMB990902MMCGRR04', rfc: 'AUMB990902FG7', nss: '52179912345', puesto: 'p-pick-alm', tenant: 'logistica-agil', estado: 'Activo', ingreso: '2026-08-15', sueldo: 0, odoo: 'No aplica', documentosCompletos: false },
-  { id: 'e11', numero: 'PR-00204', nombre: 'Carlos Humberto Estrada Vela', curp: 'EAVC930127HNLSLR02', rfc: 'EAVC930127JK3', nss: '61139312345', puesto: 'p-alm-mty', tenant: 'talento-operativo', estado: 'Activo', ingreso: '2026-05-20', sueldo: 0, odoo: 'No aplica', documentosCompletos: true },
-  { id: 'e12', numero: 'DS-08761', nombre: 'Sergio Adrián Domínguez Rey', curp: 'DORS850320HMCMYR09', rfc: 'DORS850320PQ6', nss: '11108512345', puesto: 'p-op-coacalco', tenant: 'daystore', estado: 'Baja', ingreso: '2021-04-12', sueldo: 9200, odoo: 'Sincronizado', documentosCompletos: true },
-]
-
-export interface Proveedor {
-  id: string; nombre: string; servicio: string; sedes: string[]; implants: number
-  documentosCompletos: number; contacto: string
-}
-export const proveedores: Proveedor[] = [
-  { id: 'logistica-agil', nombre: 'Logística Ágil SA de CV', servicio: 'Surtido y empaque en temporada alta', sedes: ['almacen-ds'], implants: 24, documentosCompletos: 91, contacto: 'contacto@logisticaagil.example' },
-  { id: 'talento-operativo', nombre: 'Talento Operativo MX', servicio: 'Carga y descarga', sedes: ['mty-bat', 'tol-bat'], implants: 16, documentosCompletos: 75, contacto: 'rh@talentoop.example' },
-  { id: 'servicios-norte', nombre: 'Servicios Integrales del Norte', servicio: 'Limpieza y mantenimiento', sedes: ['mty-bat'], implants: 6, documentosCompletos: 100, contacto: 'admin@sinorte.example' },
+  { id: 'e1', numero: 'DS-10231', nombre: 'Juan Carlos Ramírez Ortega', curp: 'RAOJ900512HMCMRN04', rfc: 'RAOJ900512KX3', nss: '12169012345', puesto: 'p-sup-coacalco', estado: 'Activo', ingreso: '2023-03-15', sueldo: 17800, odoo: 'Sincronizado', documentosCompletos: true },
+  { id: 'e2', numero: 'DS-10877', nombre: 'Miguel Ángel Flores Díaz', curp: 'FODM950220HMCLZG09', rfc: 'FODM950220T41', nss: '21149512345', puesto: 'p-op-coacalco', estado: 'Activo', ingreso: '2025-11-02', sueldo: 9800, odoo: 'Sincronizado', documentosCompletos: true },
+  { id: 'e3', numero: 'DS-11042', nombre: 'Laura Patricia Gómez Silva', curp: 'GOSL980714MNLMLR02', rfc: 'GOSL980714PA2', nss: '43169812345', puesto: 'p-alm-mty', estado: 'Activo', ingreso: '2026-02-10', sueldo: 9800, odoo: 'Sincronizado', documentosCompletos: false },
+  { id: 'e4', numero: 'DS-11210', nombre: 'Óscar Eduardo Vargas Peña', curp: 'VAPO920303HMCRXS01', rfc: 'VAPO920303MZ8', nss: '15119212345', puesto: 'p-mont-tol', estado: 'En proceso de baja', ingreso: '2024-06-01', sueldo: 12100, odoo: 'Sincronizado', documentosCompletos: true },
+  { id: 'e5', numero: 'DS-11388', nombre: 'Daniela Alejandra Ruiz Méndez', curp: 'RUMD000101MDFZNN06', rfc: 'RUMD000101QW5', nss: '32170012345', puesto: 'p-pick-alm', estado: 'Activo', ingreso: '2026-09-28', sueldo: 8900, odoo: 'Pendiente', documentosCompletos: true },
+  { id: 'e6', numero: 'DS-11401', nombre: 'Fernando Javier Morales Cano', curp: 'MOCF970808HDFRNR03', rfc: 'MOCF970808HT2', nss: '18149712345', puesto: 'p-op-patri', estado: 'Activo', ingreso: alDia('2026-10-05'), sueldo: 9200, odoo: 'Error', documentosCompletos: true },
+  { id: 'e7', numero: 'DS-09875', nombre: 'Gabriela Isabel Navarro Soto', curp: 'NASG880415MDFVTB07', rfc: 'NASG880415LM9', nss: '27108812345', puesto: 'p-aux-rh', estado: 'Activo', ingreso: '2022-01-17', sueldo: 15200, odoo: 'Sincronizado', documentosCompletos: true },
+  { id: 'e8', numero: 'DS-10544', nombre: 'Roberto Iván Castillo Lara', curp: 'CALR910930HMCSRB05', rfc: 'CALR910930AB4', nss: '33119112345', puesto: 'p-analista-fin', estado: 'Activo', ingreso: '2024-08-12', sueldo: 20500, odoo: 'Sincronizado', documentosCompletos: true },
+  { id: 'e12', numero: 'DS-08761', nombre: 'Sergio Adrián Domínguez Rey', curp: 'DORS850320HMCMYR09', rfc: 'DORS850320PQ6', nss: '11108512345', puesto: 'p-op-coacalco', estado: 'Baja', ingreso: '2021-04-12', sueldo: 9200, odoo: 'Sincronizado', documentosCompletos: true },
 ]
 
 export const formatoMoneda = (n: number) =>

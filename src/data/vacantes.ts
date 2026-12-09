@@ -3,6 +3,7 @@
 // People lean lo mismo.
 import { horarios, sedes, type Sede } from './catalogos'
 import { candidatos, puestos, type Puesto } from './personas'
+import { alDia } from '@/lib/fechasDemo'
 
 export interface Vacante {
   puesto: Puesto
@@ -26,20 +27,20 @@ interface Publicacion {
  * un puesto que no esté aquí no se le muestra a nadie.
  */
 const publicadas: Record<string, Publicacion> = {
-  'p-op-coacalco': { fecha: '2026-10-14', sueldoVisible: true },
-  'p-alm-mty': { fecha: '2026-10-09', sueldoVisible: true },
-  'p-pick-alm': { fecha: '2026-10-20' },
+  'p-op-coacalco': { fecha: alDia('2026-10-14'), sueldoVisible: true },
+  'p-alm-mty': { fecha: alDia('2026-10-09'), sueldoVisible: true },
+  'p-pick-alm': { fecha: alDia('2026-10-20') },
   // Auxiliar de RH está abierta pero no publicada: esa no sale en Chamba.
   // Las plazas de la temporada de reclutamiento masivo, para poder ordenar por recientes.
-  'p-capturista-alm': { fecha: '2026-10-28' },
-  'p-sup-almacen': { fecha: '2026-11-05', sueldoVisible: true },
-  'p-limp-coacalco': { fecha: '2026-11-10' },
-  'p-aux-inv-alm': { fecha: '2026-11-12' },
-  'p-pack-alm': { fecha: '2026-11-18', sueldoVisible: true },
-  'p-op-toreo': { fecha: '2026-11-21' },
-  'p-op-ajusco': { fecha: '2026-11-24', sueldoVisible: true },
-  'p-op-raza': { fecha: '2026-11-25' },
-  'p-chofer-tol': { fecha: '2026-11-27', sueldoVisible: true },
+  'p-capturista-alm': { fecha: alDia('2026-10-28') },
+  'p-sup-almacen': { fecha: alDia('2026-11-05'), sueldoVisible: true },
+  'p-limp-coacalco': { fecha: alDia('2026-11-10') },
+  'p-aux-inv-alm': { fecha: alDia('2026-11-12') },
+  'p-pack-alm': { fecha: alDia('2026-11-18'), sueldoVisible: true },
+  'p-op-toreo': { fecha: alDia('2026-11-21') },
+  'p-op-ajusco': { fecha: alDia('2026-11-24'), sueldoVisible: true },
+  'p-op-raza': { fecha: alDia('2026-11-25') },
+  'p-chofer-tol': { fecha: alDia('2026-11-27'), sueldoVisible: true },
 }
 
 /** Vacantes = puestos abiertos, con plazas por cubrir y publicados desde Plazas. */

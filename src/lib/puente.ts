@@ -13,8 +13,9 @@ import { purgarSolicitudes, type Solicitud } from './solicitudes'
 // va por postMessage y se guarda aquí para que sobreviva a recargar.
 
 export interface VacantePuente { puesto: Puesto; plazas: number; sueldoVisible: boolean; cubierta?: boolean }
-export interface ProcesoPuente { nombre: string; puestoId: string; etapa: string; rechazado: boolean; fechas: Record<string, string>; docs: Record<string, string>; entrevista?: { fecha: string; hora: string; lugar: string; estado: 'agendada' | 'aceptada'; resultado?: 'paso' }; oferta?: { sueldo: number; inicio: string } }
-export interface BajaPuente { nombre: string; tipo: 'baja' | 'salida'; motivo: string }
+export interface ProcesoPuente { nombre: string; puestoId: string; etapa: string; rechazado: boolean; /** Rechazo sin sugerencias (no recontratable o lista negra). */ vetado?: boolean; fechas: Record<string, string>; docs: Record<string, string>; entrevista?: { fecha: string; hora: string; lugar: string; estado: 'agendada' | 'aceptada'; resultado?: 'paso' }; oferta?: { sueldo: number; inicio: string } }
+/** `vetado`: no recontratable. No se le invita a volver a postularse (tampoco se le dice el porqué). */
+export interface BajaPuente { nombre: string; tipo: 'baja' | 'salida'; motivo: string; vetado?: boolean }
 export interface InvitacionPuente { id: string; telefono: string; nombre: string; puestoId: string }
 export interface ResumenPuente { vacantes: VacantePuente[]; puestos?: Puesto[]; procesos: ProcesoPuente[]; invitaciones?: InvitacionPuente[]; bajas?: BajaPuente[] }
 

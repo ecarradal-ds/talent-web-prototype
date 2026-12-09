@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, ChevronsUpDown, LogIn, LogOut, Moon, Sun, User } from 'lucide-react'
+import { ChevronRight, ChevronsUpDown, LogIn, LogOut, Moon, Sun, User, Users } from 'lucide-react'
 import { Avatar, Button } from '@/components/ds'
 import { useUsuario } from '@/context/UsuarioContext'
 import { useTheme } from '@/context/ThemeContext'
@@ -114,6 +114,14 @@ export function UsuarioLateral({
             </button>
 
             <div className="my-1 border-t border-slate-200 dark:border-slate-700" />
+
+            <button
+              type="button"
+              onClick={() => { setAbierto(false); salir(); router.push('/entrar') }}
+              className={renglon}
+            >
+              <Users className="w-5 h-5 shrink-0" aria-hidden="true" /> Cambiar de persona
+            </button>
 
             <button
               type="button"

@@ -3,6 +3,7 @@
 
 import { horarios, sedes } from './catalogos'
 import { etapasSeleccion, puestos, type Candidato, type EtapaSeleccion } from './personas'
+import { alDia } from '@/lib/fechasDemo'
 
 /**
  * El recorrido del candidato no termina donde termina la selección de RH: después de quedar,
@@ -88,8 +89,17 @@ export interface PasoDelProceso {
   cumplido: boolean
 }
 
+/**
+ * Cuándo se cumplió cada paso según lo que RH registró en la web (`fechas` = día en que llegó a cada
+ * etapa de People). Un paso de Chamba se cumple el día que RH la pasó al siguiente.
+ */
+const cumplidoEnWeb: Partial<Record<Paso, string>> = {
+  'contactado': 'documentos', 'documentos': 'entrevista', 'entrevista': 'oferta', 'pruebas': 'oferta',
+  'oferta': 'oferta', 'a-alta': 'ingreso', 'firma': 'contratado', 'contratado': 'contratado',
+}
+
 /** El proceso completo, etapa por etapa, con la fecha de las que ya pasaron. */
-export function pasosDe(c: Proceso): PasoDelProceso[] {
+export function pasosDe(c: Proceso, fechasWeb?: Record<string, string>): PasoDelProceso[] {
   const actual = pasosChamba.findIndex(e => e.id === pasoVisible(c.etapa))
   return pasosChamba.map((e, i) => {
     // «Documentos» y «Entrevista» no se cumplen al llegar a ellos, sino al pasar al siguiente paso.
@@ -97,7 +107,8 @@ export function pasosDe(c: Proceso): PasoDelProceso[] {
     return {
       etapa: e.id,
       texto: cumplido ? queFue[e.id] : queFalta[e.id],
-      fecha: cumplido ? suma(c.fecha, diasPorEtapa[e.id]) : undefined,
+      // Con datos de la web, la fecha real (o ninguna, si no quedó registrada); sin ellos, la estimada del demo.
+      fecha: !cumplido ? undefined : e.id === 'nuevo' ? c.fecha : fechasWeb ? fechasWeb[cumplidoEnWeb[e.id] ?? ''] : suma(c.fecha, diasPorEtapa[e.id]),
       cumplido,
     }
   })
@@ -109,8 +120,10 @@ export interface Rechazo {
   mensaje: string
   /** Por qué se cerró de verdad. Es nota de RH y **no se le enseña**. */
   motivoInterno?: string
-  /** Qué puede hacer ahora: que no se quede sin salida. */
-  sugerencia: string
+  /** Qué puede hacer ahora: que no se quede sin salida. Sin valor, no se le sugiere nada. */
+  sugerencia?: string
+  /** No recontratable o lista negra: ni otras vacantes ni invitación a volver a postularse. */
+  sinSugerencias?: boolean
   /** Quién cerró el proceso: cambia si la fecha se cuenta como aviso nuestro o suyo. */
   quien?: 'nosotros' | 'tu'
   /** Cómo se llama en la etiqueta (por omisión «No seguiste»). */
@@ -120,7 +133,7 @@ export interface Rechazo {
 /** Procesos que no se dieron, por id de candidato. */
 const rechazos: Record<string, Rechazo> = {
   c13: {
-    fecha: '2026-10-24',
+    fecha: alDia('2026-10-24'),
     mensaje: 'Esta vez no se dio. Gracias por el tiempo que nos diste: de verdad lo valoramos.',
     motivoInterno: 'No cumple los dos años supervisando personal que pide el puesto.',
     sugerencia: 'Tu perfil se queda con nosotros. Puedes postularte a otra vacante cuando quieras.',
@@ -182,7 +195,7 @@ export function firmaDe(c: Proceso): Firma | null {
 }
 
 /** Cuándo entra a trabajar, para cuando ya quedó contratado. */
-export const ingresoDe = (c: Proceso) => suma(c.fecha, diasPorEtapa['contratado'])
+export const ingresoDe = (c: Proceso, inicioWeb?: string) => inicioWeb ?? suma(c.fecha, diasPorEtapa['contratado'])
 
 /**
  * Cómo es el proceso, para quien todavía no se postula: los pasos que vienen después de

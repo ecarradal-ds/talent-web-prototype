@@ -6,62 +6,83 @@ import { datosIngreso } from '@/lib/ingreso'
 import { documentosDeIngreso, documentosDelPuesto } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 
-const CLAVES = ['chamba-solicitudes', 'chamba-ofertas', 'chamba-documentos', 'chamba-ingreso', 'chamba-entrevistas'] as const
+const CADA_MS = 2000
 const leer = <T,>(k: string, v: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return v } }
 
-/** Habla con la web de RH cuando Chamba va dentro de su iframe: recibe vacantes y procesos, manda lo que hace la persona. */
+/** La hora de una respuesta a oferta sin hora guardada: se fija una vez para que el resumen no cambie a cada vuelta. */
+const msDe = new Map<string, number>()
+
+/** Lo que la persona hizo en Chamba y que RH tiene que ver en People. */
+function armar() {
+  const solicitudes = leer<{ id: string; puestoId: string; telefono?: string }[]>('chamba-solicitudes', [])
+  const ofertas = leer<{ id: string; ms?: number }[]>('chamba-ofertas', []).map(r => {
+    if (r.ms) return r
+    if (!msDe.has(r.id)) msDe.set(r.id, Date.now())
+    return { ...r, ms: msDe.get(r.id)! }
+  })
+  const entrevistas = Object.entries(leer<Record<string, string>>('chamba-entrevistas', {})).map(([id, clave]) => ({ id, clave }))
+
+  const entregas = leer<Record<string, { archivos: Record<string, string>; enviado?: string }>>('chamba-documentos', {})
+  const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
+  const envios: Record<string, Record<string, number>> = {}
+  const archivos: Record<string, Record<string, string>> = {}
+  for (const [id, e] of Object.entries(entregas)) {
+    if (!e.enviado || id === 'perfil' || id.startsWith('perfil:')) continue
+    const ms = Date.parse(e.enviado) || 1
+    const suyos = { ...perfilDe(id), ...e.archivos }
+    envios[id] = Object.fromEntries(Object.keys(suyos).map(d => [d, ms]))
+    archivos[id] = suyos
+  }
+
+  const ing = leer<Record<string, never>>('chamba-ingreso', {})
+  // Los procesos con solicitud también cuentan aunque todavía no hayan llenado nada de su ingreso.
+  for (const sol of solicitudes) if (!(sol.id in ing)) (ing as Record<string, unknown>)[sol.id] = {}
+  const ingreso: Record<string, Record<string, boolean>> = {}
+  for (const id of Object.keys(ing)) {
+    const d = datosIngreso(ing, id)
+    const sol = solicitudes.find(s => s.id === id)
+    const puesto = puestos.find(x => x.id === sol?.puestoId)
+    const tiene = (doc: string) => Boolean(entregas[id]?.archivos?.[doc] ?? perfilDe(id)[doc])
+    ingreso[id] = {
+      emergencia: Boolean(d.emergencia), clabe: Boolean(d.cuenta), talla: Boolean(d.talla),
+      'docs-ingreso': documentosDeIngreso().every(x => tiene(x.id)),
+      'docs-puesto': !puesto || documentosDelPuesto(puesto).every(x => tiene(x.id)),
+    }
+  }
+  return { solicitudes, ofertas, entrevistas, documentos: { envios, archivos }, ingreso }
+}
+
+/**
+ * Puente con People por la base (`/api/puente`): publica lo que hace la persona y recibe lo que hace RH
+ * (vacantes, puestos, procesos, invitaciones y bajas). Funciona con Chamba sola o dentro de People.
+ */
 export function PuenteWeb() {
   useEffect(() => {
-    retomarPuente() // también fuera del iframe: los puestos que mandó la web siguen valiendo
-    if (window.parent === window) return
-    const mandar = () => {
-      const p = window.parent
-      p.postMessage({ tipo: 'puente-solicitudes', solicitudes: leer('chamba-solicitudes', []) }, '*')
-      p.postMessage({ tipo: 'puente-ofertas', respuestas: leer<{ id: string; ms?: number }[]>('chamba-ofertas', []).map(r => ({ ...r, ms: r.ms ?? Date.now() })) }, '*')
-      const aceptadas = leer<Record<string, string>>('chamba-entrevistas', {})
-      p.postMessage({ tipo: 'puente-entrevistas', aceptadas: Object.entries(aceptadas).map(([id, clave]) => ({ id, clave })) }, '*')
-      const entregas = leer<Record<string, { archivos: Record<string, string>; enviado?: string }>>('chamba-documentos', {})
-      const solicitudes = leer<{ id: string; puestoId: string; telefono?: string }[]>('chamba-solicitudes', [])
-      const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
-      const envios: Record<string, Record<string, number>> = {}
-      const archivos: Record<string, Record<string, string>> = {}
-      for (const [id, e] of Object.entries(entregas)) {
-        if (!e.enviado) continue
-        if (id === 'perfil' || id.startsWith('perfil:')) continue
-        const ms = Date.parse(e.enviado) || 1
-        const suyos = { ...perfilDe(id), ...e.archivos }
-        envios[id] = Object.fromEntries(Object.keys(suyos).map(d => [d, ms]))
-        archivos[id] = suyos
-      }
-      p.postMessage({ tipo: 'puente-documentos', envios, archivos }, '*')
-      const ing = leer<Record<string, never>>('chamba-ingreso', {})
-      // Los procesos con solicitud también cuentan aunque todavía no hayan llenado nada de su ingreso.
-      for (const sol of solicitudes) if (!(sol.id in ing)) (ing as Record<string, unknown>)[sol.id] = {}
-      const datos: Record<string, Record<string, boolean>> = {}
-      for (const id of Object.keys(ing)) {
-        const d = datosIngreso(ing, id)
-        const sol = solicitudes.find(s => s.id === id)
-        const puesto = puestos.find(x => x.id === sol?.puestoId)
-        const tiene = (doc: string) => Boolean(entregas[id]?.archivos?.[doc] ?? perfilDe(id)[doc])
-        datos[id] = {
-          emergencia: Boolean(d.emergencia), clabe: Boolean(d.cuenta), talla: Boolean(d.talla),
-          'docs-ingreso': documentosDeIngreso().every(x => tiene(x.id)),
-          'docs-puesto': !puesto || documentosDelPuesto(puesto).every(x => tiene(x.id)),
-        }
-      }
-      p.postMessage({ tipo: 'puente-ingreso', datos }, '*')
+    retomarPuente() // lo último que mandó la web, mientras llega lo nuevo
+    let publicado = ''
+    let visto = 0
+
+    const publicar = () => {
+      const texto = JSON.stringify(armar())
+      if (texto === publicado) return
+      fetch('/api/puente', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: texto })
+        .then(r => { if (r.ok) publicado = texto })
+        .catch(() => { /* se reintenta en la siguiente vuelta */ })
     }
-    const alRecibir = (e: MessageEvent) => {
-      if (e.source !== window.parent) return
-      if (e.data?.tipo === 'puente-web' && e.data.resumen) recibirResumen(e.data.resumen as ResumenPuente)
+    const recibir = async () => {
+      try {
+        const r = await fetch('/api/puente', { cache: 'no-store' })
+        if (!r.ok) return
+        const { datos, v } = (await r.json()) as { datos: ResumenPuente | null; v: number }
+        if (datos && v !== visto) { visto = v; recibirResumen(datos) }
+      } catch { /* sin API: se reintenta */ }
     }
-    const alCambiar = (e: StorageEvent) => { if (e.key && (CLAVES as readonly string[]).includes(e.key)) mandar() }
-    window.addEventListener('message', alRecibir)
-    window.addEventListener('storage', alCambiar)
-    const t = setInterval(mandar, 1500) // lo que cambia en esta misma pestaña no dispara `storage`
-    window.parent.postMessage({ tipo: 'puente-listo' }, '*')
-    mandar()
-    return () => { window.removeEventListener('message', alRecibir); window.removeEventListener('storage', alCambiar); clearInterval(t) }
+    const ciclo = () => { publicar(); void recibir() }
+
+    ciclo()
+    const t = setInterval(ciclo, CADA_MS)
+    window.addEventListener('storage', publicar)
+    return () => { clearInterval(t); window.removeEventListener('storage', publicar) }
   }, [])
   return null
 }

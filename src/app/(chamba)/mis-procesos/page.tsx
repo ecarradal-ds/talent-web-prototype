@@ -40,7 +40,7 @@ function TarjetaProceso({ c, cierre }: { c: Proceso; cierre?: Rechazo }) {
               variant={baja || cierre ? 'danger' : varianteEtapa[c.etapa]}
               className="shrink-0 whitespace-nowrap"
             >
-              {baja ? 'Dado de baja' : cierre ? (cierre.etiqueta ?? 'No seguiste') : nombreEtapa(c.etapa)}
+              {baja ? (baja.tipo === 'salida' ? 'Salida en proceso' : 'Ya no trabajas aquí') : cierre ? (cierre.etiqueta ?? 'No seguiste') : nombreEtapa(c.etapa)}
             </Badge>
           </div>
           <p className="mt-1 flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400">
@@ -49,7 +49,7 @@ function TarjetaProceso({ c, cierre }: { c: Proceso; cierre?: Rechazo }) {
 
           {/* Lo que necesita saber de un vistazo: qué sigue, o por qué ya no sigue. */}
           {baja ? (
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{baja.tipo === 'salida' ? 'Tu salida está en proceso.' : 'Te dieron de baja de esta vacante.'} Puedes postularte a más vacantes.</p>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{baja.tipo === 'salida' ? 'Tu salida está en proceso.' : 'Tu salida de Daystore quedó cerrada.'}{baja.vetado ? '' : ' Puedes postularte a más vacantes cuando quieras.'}</p>
           ) : cierre ? (
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{cierre.mensaje}</p>
           ) : (

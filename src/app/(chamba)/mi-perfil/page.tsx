@@ -78,9 +78,9 @@ export default function MiPerfilPage() {
               ) : baja ? (
                 <>
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {baja.tipo === 'salida' ? 'Tu salida está en proceso' : 'Te dieron de baja'}
+                    {baja.tipo === 'salida' ? 'Tu salida está en proceso' : 'Tu salida de Daystore quedó cerrada'}
                   </p>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Puedes postularte a más vacantes.</p>
+                  {!baja.vetado && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Puedes postularte a más vacantes.</p>}
                 </>
               ) : (
                 <p className="truncate text-sm text-slate-500 dark:text-slate-400">

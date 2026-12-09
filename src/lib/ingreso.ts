@@ -125,7 +125,7 @@ export function queFaltaParaEntrar(
       listo: i.vistos.length === videos.length,
     },*/
   ]
-  // La constancia ya se pidió en la etapa Documentos: aquí van INE, NSS, cuenta y los extras del puesto.
+  // La constancia ya se pidió en la etapa Documentos: aquí van INE, CURP, acta, comprobante, NSS, cuenta y los extras del puesto.
   return documentos.total === 0 ? lista.filter(p => p.id !== 'documentos') : lista
 }
 

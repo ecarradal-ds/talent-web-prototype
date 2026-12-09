@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useSyncExternalStore } from 'react'
+import { registrarCuenta } from '@/lib/cuentas'
 
 /** Quién entró. Sin sesión, la persona ve vacantes y puede postularse, pero nada suyo. */
 export interface Sesion {
@@ -49,15 +50,15 @@ const leer = (): Sesion | null => {
 
 const guardar = (s: Sesion | null) => {
   try {
-    if (s) localStorage.setItem(CLAVE, JSON.stringify(s))
+    if (s) { localStorage.setItem(CLAVE, JSON.stringify(s)); registrarCuenta(s) }
     else localStorage.removeItem(CLAVE)
   } catch { /* modo privado */ }
   oyentes.forEach(f => f())
 }
 
 /**
- * La sesión de Chamba. No hay contraseña: se entra con el celular y un código por WhatsApp
- * (ver `/entrar`). En el prototipo el código no se valida contra nada.
+ * La sesión de Chamba (solo en este navegador). La llave es el celular: en el prototipo se entra
+ * escribiéndolo, sin código (ver `/entrar` y `@/lib/cuentas`). Cada sesión queda como cuenta en la base.
  */
 export function UsuarioProvider({ children }: { children: React.ReactNode }) {
   const sesion = useSyncExternalStore(suscribir, leer, () => null)

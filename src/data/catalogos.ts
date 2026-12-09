@@ -1,5 +1,5 @@
 // Catálogos de ejemplo para el prototipo. Nombres de sedes y departamentos tomados de cómo se
-// llaman hoy en Odoo; personas y proveedores son ficticios.
+// llaman hoy en Odoo; las personas son ficticias.
 // Copiado de `src/data/catalogos.ts` de people-management-prototype.
 
 export type EtapaId = 'E1' | 'E2' | 'E3' | 'E4' | 'E5'
@@ -98,7 +98,6 @@ export const tiposDocumento: TipoDocumento[] = [
   { id: 'acta', nombre: 'Acta de nacimiento', campos: ['Nombre', 'Fecha de nacimiento', 'Lugar'], validaciones: ['Datos coinciden con la CURP'], seguridad: 'Normal', descripcionIA: 'Acta certificada o formato de internet.', obligatorioEn: 9 },
   { id: 'licencia', nombre: 'Licencia de conducir', campos: ['Número', 'Tipo', 'Vigencia'], validaciones: ['Vigencia mayor a hoy'], seguridad: 'Sensible', descripcionIA: 'Solo para puestos de reparto.', obligatorioEn: 4 },
   { id: 'cert-montacargas', nombre: 'Certificado de montacargas', campos: ['Folio', 'Vigencia'], validaciones: ['Vigencia mayor a hoy'], seguridad: 'Normal', descripcionIA: 'Solo para puestos que manejan montacargas.', obligatorioEn: 4 },
-  { id: 'contrato-prov', nombre: 'Contrato del proveedor', campos: ['Patrón', 'Fecha de inicio', 'Tipo de contrato'], validaciones: ['El patrón es el proveedor que registra'], seguridad: 'Sensible', descripcionIA: 'Contrato laboral entre el proveedor y su colaborador.', obligatorioEn: 0 },
 ]
 
 export const nombre = <T extends { id: string; nombre: string }>(lista: T[], id?: string) =>

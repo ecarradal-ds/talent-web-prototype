@@ -66,7 +66,10 @@ export default function ProcesoPage() {
   // Lo que se le ofrece es lo que RH mandó en la web (sueldo y fecha de inicio); el resto sale del puesto.
   const deRH = procesoWeb(c.nombre, c.puesto ?? '')?.oferta
   const base = c.etapa === 'oferta' && !respuesta ? ofertaDe(c) : null
-  const oferta = base && deRH ? { ...base, sueldo: deRH.sueldo, inicio: deRH.inicio } : base
+  // No se le puede pedir que conteste después del día en que empezaría.
+  const oferta = base && deRH
+    ? { ...base, sueldo: deRH.sueldo, inicio: deRH.inicio, limite: base.limite < deRH.inicio ? base.limite : deRH.inicio }
+    : base
 
   // Al quedar, lo que sigue es dejar listo su ingreso; después, firmar en la sede.
   const porEntrar = c.etapa === 'a-alta' || c.etapa === 'firma'
@@ -81,7 +84,8 @@ export default function ProcesoPage() {
   const entrevistaWeb = procesoWeb(c.nombre, c.puesto ?? '')?.entrevista
   // Si RH ya marcó que pasó la prueba, ese paso se cumple aunque la oferta todavía no salga.
   const pasoPrueba = c.etapa === 'entrevista' && entrevistaWeb?.resultado === 'paso'
-  const todos = pasosDe(c).map(p => pasoPrueba && p.etapa === 'entrevista' ? { ...p, cumplido: true, texto: 'Pasaste tu entrevista y pruebas' } : p)
+  const web = procesoWeb(c.nombre, c.puesto ?? '')
+  const todos = pasosDe(c, web?.fechas).map(p => pasoPrueba && p.etapa === 'entrevista' ? { ...p, cumplido: true, texto: 'Pasaste tu entrevista y pruebas' } : p)
   const pasos = rechazo ? todos.filter(p => p.cumplido) : todos
   // Ya mandó sus documentos y RH aún no los aprueba: ese paso queda «pendiente de aprobación».
   const documentosEnviados = Boolean(entregaDe(entregas, c.id).enviado)
@@ -118,7 +122,7 @@ export default function ProcesoPage() {
             variant={rechazo || (c.etapa === 'contratado' && bajaDe(c.nombre)) ? 'danger' : varianteEtapa[c.etapa]}
             className="mt-3 whitespace-nowrap"
           >
-            {rechazo ? (rechazo.etiqueta ?? 'No seguiste') : c.etapa === 'contratado' && bajaDe(c.nombre) ? 'Dado de baja' : nombreEtapa(c.etapa)}
+            {rechazo ? (rechazo.etiqueta ?? 'No seguiste') : c.etapa === 'contratado' && bajaDe(c.nombre) ? (bajaDe(c.nombre)?.tipo === 'salida' ? 'Salida en proceso' : 'Ya no trabajas aquí') : nombreEtapa(c.etapa)}
           </Badge>
 
           {haciaDonde && (
@@ -156,10 +160,12 @@ export default function ProcesoPage() {
               </p>
               <p className="text-base text-slate-700 dark:text-slate-200">{rechazo.mensaje}</p>
 
-              {/* Que no se sienta borrada: su perfil sigue ahí. */}
-              <p className="rounded-lg bg-blue-50 px-3 py-2 text-base text-blue-900 dark:bg-blue-500/10 dark:text-blue-100">
-                {rechazo.sugerencia}
-              </p>
+              {/* Que no se sienta borrada: su perfil sigue ahí (salvo a quien no se quiere de vuelta). */}
+              {rechazo.sugerencia && (
+                <p className="rounded-lg bg-blue-50 px-3 py-2 text-base text-blue-900 dark:bg-blue-500/10 dark:text-blue-100">
+                  {rechazo.sugerencia}
+                </p>
+              )}
 
               <Separator />
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -189,12 +195,12 @@ export default function ProcesoPage() {
                 <PartyPopper className="mt-0.5 w-5 h-5 shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    {bajaDe(c.nombre) ? 'Tu salida quedó registrada' : 'Ya trabajas en Daystore'}
+                    {bajaDe(c.nombre) ? (bajaDe(c.nombre)?.tipo === 'salida' ? 'Tu salida está en proceso' : 'Tu salida quedó cerrada') : 'Ya trabajas en Daystore'}
                   </p>
                   <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
                     {bajaDe(c.nombre)
-                      ? 'Te dieron de baja de esta vacante. Puedes postularte a más vacantes cuando quieras; tu perfil sigue aquí.'
-                      : `Firmaste tu contrato. Tu primer día es el ${fecha(ingresoDe(c))}; llega 15 minutos antes y pregunta por tu supervisor.`}
+                      ? (bajaDe(c.nombre)?.vetado ? 'Gracias por tu tiempo en Daystore.' : 'Gracias por tu tiempo en Daystore. Puedes postularte a más vacantes cuando quieras; tu perfil sigue aquí.')
+                      : `Firmaste tu contrato. Tu primer día es el ${fecha(ingresoDe(c, web?.oferta?.inicio))}; llega 15 minutos antes y pregunta por tu supervisor.`}
                   </p>
                 </div>
               </div>
@@ -278,23 +284,26 @@ export default function ProcesoPage() {
           </ol>
 
           {/* Un proceso cerrado no debería terminar en una puerta: aquí van otras. */}
-          {rechazo && (
+          {rechazo && !rechazo.sinSugerencias && (
             <VacantesParecidas
               puestoId={c.puesto ?? ''}
               excluir={procesos.map(p => p.puesto).filter((x): x is string => Boolean(x))}
             />
           )}
 
-          <Button
-            variant="secondary"
-            size="lg"
-            fullWidth
-            className="mt-6"
-            leftIcon={<Briefcase aria-hidden="true" />}
-            onClick={() => router.push('/vacantes')}
-          >
-            Ver todos los empleos
-          </Button>
+          {/* A quien no se quiere de vuelta no se le invita a buscar más empleos. */}
+          {!rechazo?.sinSugerencias && !(c.etapa === 'contratado' && bajaDe(c.nombre)?.vetado) && (
+            <Button
+              variant="secondary"
+              size="lg"
+              fullWidth
+              className="mt-6"
+              leftIcon={<Briefcase aria-hidden="true" />}
+              onClick={() => router.push('/vacantes')}
+            >
+              Ver todos los empleos
+            </Button>
+          )}
         </main>
         {oferta && <RespuestaOferta id={c.id} />}
       </SoloConCuenta>

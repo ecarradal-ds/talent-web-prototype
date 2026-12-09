@@ -18,7 +18,7 @@ export function Festejo({ proceso, nombre }: { proceso: string; nombre: string }
 
   if (!ver) return null
   return (
-    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden sm:[.marco-tel_&]:absolute" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden" role="status" aria-live="polite">
       <style>{'@keyframes confeti-cae{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:.9}}'}</style>
       {Array.from({ length: 40 }, (_, i) => (
         <span

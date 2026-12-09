@@ -14,7 +14,12 @@ import { bajaDe, procesoWeb, usePuente } from './puente'
 const CLAVE = 'chamba-cerrados'
 const VACIO: string[] = []
 const oyentes = new Set<() => void>()
-const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
+// También escucha `storage`: así se entera de lo que llega de la base (src/lib/sincronia.ts) o de otra pestaña.
+const suscribir = (f: () => void) => {
+  oyentes.add(f)
+  window.addEventListener('storage', f)
+  return () => { oyentes.delete(f); window.removeEventListener('storage', f) }
+}
 
 let cache: { crudo: string | null; valor: string[] } = { crudo: null, valor: VACIO }
 
@@ -185,6 +190,16 @@ export function useCierres(procesos: Proceso[]) {
     if (deRH) return deRH
 
     // Si RH lo rechazó en la web: se le agradece y se le abre la puerta, sin decirle el porqué interno.
+    // A quien no se quiere de vuelta (no recontratable o lista negra) solo se le agradece: sin sugerencias.
+    if (procesoWeb(p.nombre, p.puesto ?? '')?.vetado) {
+      return {
+        fecha: hoy(),
+        mensaje: 'Esta vez no seguimos con tu proceso. Gracias por el tiempo que nos diste.',
+        sinSugerencias: true,
+        quien: 'nosotros',
+        etiqueta: 'No seleccionado',
+      }
+    }
     if (procesoWeb(p.nombre, p.puesto ?? '')?.rechazado) {
       return {
         fecha: hoy(),

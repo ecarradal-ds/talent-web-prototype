@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Briefcase, CircleQuestionMark, ClipboardList, LogIn, User } from 'lucide-react'
 import { Menu } from 'lucide-react'
 import { Button, Logo, Tooltip } from '@/components/ds'
-import { alternarMenu, useMenuEnIconos, useVista } from '@/lib/vista'
+import { alternarMenu, useMenuEnIconos } from '@/lib/vista'
 import { UsuarioLateral } from '@/components/proto/UsuarioLateral'
 import { cn } from '@/lib/utils'
 import { useUsuario } from '@/context/UsuarioContext'
@@ -35,13 +35,12 @@ const sinCuenta = [
  * Su perfil y entrar no van en la lista: los dos son de quién eres, y para eso está la
  * cuenta al pie del menú.
  */
-export function useTabs() {
+export function useTabs(donde: 'lado' | 'abajo') {
   const { sesion, listo } = useUsuario()
-  const vista = useVista()
   // Mientras no hidrata se enseña lo mismo que pintó el servidor, para no mover el piso.
   const destinos = listo && sesion ? conCuenta : sinCuenta
   // Con el menú abajo no hay pie donde poner la cuenta, así que ahí sí van en la lista.
-  if (vista === 'inferior') return destinos
+  if (donde === 'abajo') return destinos
   return destinos.filter(t => t.href !== '/mi-perfil' && t.href !== '/entrar')
 }
 
@@ -59,7 +58,7 @@ export const seccionDe = (pathname: string) =>
 export function BarraLateral() {
   const pathname = usePathname()
   const iconos = useMenuEnIconos()
-  const tabs = useTabs()
+  const tabs = useTabs('lado')
 
   return (
     <nav className={cn(
@@ -115,16 +114,15 @@ export function BarraLateral() {
 }
 
 /**
- * Navegación principal del teléfono: siempre visible, al alcance del pulgar. En la vista web
- * se esconde de `lg` para arriba, donde el menú ya está a un lado; dentro del marco de
- * teléfono se queda siempre, porque ahí no hay menú lateral.
+ * Navegación principal del celular: siempre visible, al alcance del pulgar. De `lg` para
+ * arriba se esconde, porque ahí el menú ya está a un lado.
  */
-export function BarraInferior({ siempre = false }: { siempre?: boolean }) {
+export function BarraInferior() {
   const pathname = usePathname()
-  const tabs = useTabs()
+  const tabs = useTabs('abajo')
 
   return (
-    <nav className={cn('sticky bottom-0 z-10 flex shrink-0 border-t border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur pb-[env(safe-area-inset-bottom)]', siempre || 'lg:hidden')}>
+    <nav className={cn('sticky bottom-0 z-10 flex shrink-0 border-t border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur pb-[env(safe-area-inset-bottom)] lg:hidden')}>
       {tabs.map(({ href, label, Icon }) => {
         const activo = esActivo(pathname, href)
         return (
