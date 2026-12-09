@@ -139,7 +139,7 @@ export function RespuestaOferta({ id }: { id: string }) {
           No puedo
         </Button>
         <Button size="lg" fullWidth onClick={() => contestarOferta(id, 'acepto')} leftIcon={<Check aria-hidden="true" />}>
-          Acepto
+          Firmo y acepto
         </Button>
         </div>
       </div>
