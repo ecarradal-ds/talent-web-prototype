@@ -1,20 +1,26 @@
-# talent-web-app
+# Chamba · app del candidato
 
-Este repositorio tendrá como objetivo ser la aplicación de reclutamiento masivo para operaciones.
+Chamba by Daystore: el candidato busca vacante, se postula, sube sus documentos, responde la oferta
+y deja listo su ingreso. Es **solo front con datos de ejemplo**: sin backend ni base de datos.
+Hace parte del prototipo de People Management; el contexto completo está en el
+[README de la raíz](../README.md).
 
-## Prototipo
+Es una PWA mobile first. En la computadora se dibuja dentro de un marco de teléfono para ver
+cómo le llega al candidato.
 
-La rama `talent-web-app-prototype` trae **Chamba**, la app del candidato de Daystore: busca
-vacante, se postula y sigue su proceso. Es **solo front con datos de ejemplo**: sin backend,
-sin base de datos, sin llamadas de red.
-
-Chamba es una PWA mobile first. Se usa desde el navegador del celular o de la computadora y,
-si la persona quiere, la instala. En la computadora se dibuja dentro de un marco de teléfono
-para ver cómo le llega al candidato.
+## Cómo correrla
 
 ```bash
 npm install
-npm run dev
+npm run dev -- -p 3001      # desde movil/
 ```
+
+Lo normal es correr todo desde la raíz con `npm run dev` y abrir http://localhost:3000/movil,
+donde Chamba vive dentro de la web de RH y se hablan por `postMessage`.
+
+## Cómo se guarda la información
+
+Todo en `localStorage` (claves `chamba-*`, detalle en el README de la raíz). El perfil, los
+documentos base y los datos de ingreso son **por celular**: cada persona ve solo lo suyo.
 
 Las reglas del prototipo (menú, datos, design system y UX) están en [PROTOTIPO.md](PROTOTIPO.md).

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useIdDeRuta } from '@/lib/idDeRuta'
 import { Check, Play, Wifi } from 'lucide-react'
 import { Alert, Button, Card, Progress } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils'
  * «Lo simulado se dice que es simulado».
  */
 export default function InduccionPage() {
-  const { id } = useParams<{ id: string }>()
+  const id = useIdDeRuta()
   const router = useRouter()
   const { sesion } = useUsuario()
   const ingresos = useIngresos()

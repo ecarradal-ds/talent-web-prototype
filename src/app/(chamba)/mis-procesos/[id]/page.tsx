@@ -2,7 +2,8 @@
 
 import { Festejo } from '@/components/proto/Festejo'
 import { entregaDe, useEntregas } from '@/lib/documentos'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useIdDeRuta } from '@/lib/idDeRuta'
 import { ArrowRightLeft, Briefcase, Check, Clock, MapPin, PartyPopper, PenLine, XCircle } from 'lucide-react'
 import { Alert, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
@@ -26,7 +27,7 @@ import { sedes } from '@/data/catalogos'
 import { cn } from '@/lib/utils'
 
 export default function ProcesoPage() {
-  const { id } = useParams<{ id: string }>()
+  const id = useIdDeRuta()
   const router = useRouter()
   const { sesion } = useUsuario()
   const respuestas = useRespuestas()

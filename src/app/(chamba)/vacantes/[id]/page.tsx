@@ -1,6 +1,7 @@
 'use client'
 
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useIdDeRuta } from '@/lib/idDeRuta'
 import { Check, Clock, Gift, MapPin, Package, Wallet } from 'lucide-react'
 import { Alert, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
@@ -20,7 +21,7 @@ export default function VacantePage() {
   const versionPuente = usePuente()
   const { ubicacion } = useUbicacion()
   const { sesion } = useUsuario()
-  const { id } = useParams<{ id: string }>()
+  const id = useIdDeRuta()
   const yaAqui = useProcesoDeVacante(sesion, id)
   const router = useRouter()
   const v = vacantesDe(versionPuente).find(x => x.puesto.id === id)

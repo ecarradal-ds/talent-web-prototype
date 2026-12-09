@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useIdDeRuta } from '@/lib/idDeRuta'
 import { ArrowLeft, CheckCircle2, ClipboardList, MapPin, MessageCircle, Pencil, Phone, UserCheck, Wallet } from 'lucide-react'
 import { Alert, Button, Card, Dropdown, Input, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
@@ -31,7 +32,7 @@ type Paso = 'datos' | 'codigo' | 'correo' | 'listo'
 
 export default function PostularmePage() {
   usePuente()
-  const { id } = useParams<{ id: string }>()
+  const id = useIdDeRuta()
   const router = useRouter()
   const { sesion, entrar } = useUsuario()
   const { ubicacion } = useUbicacion()

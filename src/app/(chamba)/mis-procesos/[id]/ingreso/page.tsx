@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useIdDeRuta } from '@/lib/idDeRuta'
 import { Check, ChevronRight, PartyPopper, PenLine } from 'lucide-react'
 import { Alert, Button, Card, Progress } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
@@ -23,7 +24,7 @@ import { cn } from '@/lib/utils'
  * La pantalla es una lista de lo que falta: lo que ya está se ve palomeado y no estorba.
  */
 export default function IngresoPage() {
-  const { id } = useParams<{ id: string }>()
+  const id = useIdDeRuta()
   const router = useRouter()
   const { sesion } = useUsuario()
   const entregas = useEntregas()

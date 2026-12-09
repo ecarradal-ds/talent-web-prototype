@@ -1,6 +1,7 @@
 'use client'
 
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useIdDeRuta } from '@/lib/idDeRuta'
 import { CheckCircle2 } from 'lucide-react'
 import { Alert, Button, Progress } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
@@ -16,7 +17,7 @@ import { pasoVisible } from '@/data/procesos'
 import { fecha } from '@/data/vacantes'
 
 export default function DocumentosPage() {
-  const { id } = useParams<{ id: string }>()
+  const id = useIdDeRuta()
   const router = useRouter()
   const { sesion } = useUsuario()
   const entregas = useEntregas()
