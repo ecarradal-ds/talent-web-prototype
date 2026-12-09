@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from 'react'
 
+import { telefonoActual } from './perfil'
+
 
 /**
  * Lo que la persona va dejando listo antes de entrar. Hoy esto se captura a mano el día del
@@ -25,7 +27,7 @@ export interface Ingreso {
  * deposita y qué talla usa son de la persona: los mismos en cualquier proceso. Por eso se
  * pueden adelantar desde el perfil, contra esta clave, y el día que quede ya están puestos.
  */
-export const PERSONA = 'perfil'
+export const PERSONA = () => `perfil:${telefonoActual()}`
 
 const CLAVE = 'chamba-ingreso'
 const VACIO: Record<string, Ingreso> = {}
@@ -60,7 +62,7 @@ function leer(): Record<string, Ingreso> {
 
 export const datosIngreso = (m: Record<string, Ingreso>, proceso: string): Ingreso => {
   const i = m[proceso]
-  const suyo = proceso === PERSONA ? undefined : m[PERSONA]
+  const suyo = proceso.startsWith('perfil') ? undefined : m[PERSONA()]
   if (!i && !suyo) return SIN_NADA
   return {
     // Lo que adelantó en su perfil vale, y lo que puso en este proceso manda sobre eso.

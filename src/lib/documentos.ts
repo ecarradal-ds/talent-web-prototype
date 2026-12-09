@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-import { DOCUMENTOS_BASE } from './perfil'
+import { DOCUMENTOS_BASE, telefonoActual } from './perfil'
 
 /**
  * Lo que la persona ya subió de su alta, por proceso. En el prototipo no se sube nada: solo
@@ -77,16 +77,32 @@ export function mandarDocumentos(proceso: string) {
  */
 function acomodar() {
   const m = leer()
-  const perfil = { ...deProceso(m, PERFIL).archivos }
+  // Quién es dueño de cada proceso: el celular de su solicitud.
+  let duenos: Record<string, string> = {}
+  try {
+    duenos = Object.fromEntries((JSON.parse(localStorage.getItem('chamba-solicitudes') ?? '[]') as { id: string; telefono: string }[]).map(x => [x.id, x.telefono]))
+  } catch { /* sin solicitudes */ }
+  const nuevo: Record<string, Entrega> = { ...m }
   let movio = false
-  const nuevo: Record<string, Entrega> = {}
+
+  // El perfil de antes (uno solo en el teléfono) pasa a quien tiene la sesión.
+  if (m.perfil) {
+    const mio = clavePerfil(telefonoActual())
+    nuevo[mio] = { ...(nuevo[mio] ?? SIN_NADA), archivos: { ...m.perfil.archivos, ...(nuevo[mio]?.archivos ?? {}) } }
+    delete nuevo.perfil
+    movio = true
+  }
 
   for (const [proceso, entrega] of Object.entries(m)) {
-    if (proceso === PERFIL) continue
+    if (esClavePerfil(proceso)) continue
+    const dueno = duenos[proceso]
+    if (dueno === undefined) continue
     const quedan: Record<string, string> = {}
+    const clave = clavePerfil(dueno)
     for (const [doc, archivo] of Object.entries(entrega.archivos)) {
       if (DOCUMENTOS_BASE.includes(doc)) {
-        if (!perfil[doc]) perfil[doc] = archivo
+        const actual = nuevo[clave] ?? SIN_NADA
+        if (!actual.archivos[doc]) nuevo[clave] = { ...actual, archivos: { ...actual.archivos, [doc]: archivo } }
         movio = true
       } else {
         quedan[doc] = archivo
@@ -95,8 +111,7 @@ function acomodar() {
     nuevo[proceso] = { ...entrega, archivos: quedan }
   }
 
-  if (!movio) return
-  escribir({ ...nuevo, [PERFIL]: { ...deProceso(m, PERFIL), archivos: perfil } })
+  if (movio) escribir(nuevo)
 }
 
 /** Vacío en el servidor y durante la hidratación; ya en el cliente, lo guardado. */
@@ -109,11 +124,14 @@ export const entregaDe = (m: Record<string, Entrega>, proceso: string) => deProc
  * se guardan contra esta clave y no contra el id del proceso. Lo que adelantó antes de quedar
  * es lo mismo que se le pide el día del alta: no se le pide dos veces.
  */
-export const PERFIL = 'perfil'
+/** La clave del perfil de cada celular: los documentos base son de la persona, no de otra que use el mismo teléfono. */
+export const clavePerfil = (tel: string) => `perfil:${tel}`
+export const PERFIL = () => clavePerfil(telefonoActual())
+export const esClavePerfil = (k: string) => k === 'perfil' || k.startsWith('perfil:')
 
 /** Dónde vive cada documento: los base en el perfil, los del puesto en su proceso. */
 export const dondeVive = (proceso: string, documento: string) =>
-  DOCUMENTOS_BASE.includes(documento) ? PERFIL : proceso
+  DOCUMENTOS_BASE.includes(documento) ? PERFIL() : proceso
 
 /**
  * Lo que ya tiene de ese documento, sea de este proceso o adelantado en su perfil. Si lo
@@ -121,7 +139,7 @@ export const dondeVive = (proceso: string, documento: string) =>
  */
 export const archivoDe = (m: Record<string, Entrega>, proceso: string, documento: string) =>
   deProceso(m, dondeVive(proceso, documento)).archivos[documento]
-  ?? deProceso(m, PERFIL).archivos[documento]
+  ?? deProceso(m, PERFIL()).archivos[documento]
 
 /** Guardar o quitar sin tener que acordarse de dónde vive cada quien. */
 export function ponerDocumento(proceso: string, documento: string, archivo?: string) {
@@ -129,7 +147,7 @@ export function ponerDocumento(proceso: string, documento: string, archivo?: str
   // Al quitarlo se va de los dos lados: si no, el que adelantó en su perfil lo seguiría
   // dando por entregado en el proceso.
   quitarArchivo(dondeVive(proceso, documento), documento)
-  if (proceso !== PERFIL) quitarArchivo(PERFIL, documento)
+  if (!esClavePerfil(proceso)) quitarArchivo(PERFIL(), documento)
 }
 
 // Al final, cuando PERFIL y el resto ya existen: se acomoda una vez, al cargar.

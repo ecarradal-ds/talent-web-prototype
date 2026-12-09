@@ -49,7 +49,7 @@ export default function MiPerfilPage() {
   const ingresoActual = contratado ? (procesoWeb(contratado.nombre, contratado.puesto ?? '')?.oferta?.inicio ?? ingresoDe(contratado)) : empleado.ingreso
 
   const base = tiposDocumento.filter(d => DOCUMENTOS_BASE.includes(d.id))
-  const entrega = entregaDe(entregas, PERFIL)
+  const entrega = entregaDe(entregas, PERFIL())
   const subidos = base.filter(d => entrega.archivos[d.id]).length
   const { listos, total } = queTanCompleto(perfil, subidos)
   // Lo que llenó vive en su propia pantalla, llena o no: el perfil es para ver cómo va y

@@ -19,13 +19,14 @@ export function PuenteWeb() {
       p.postMessage({ tipo: 'puente-solicitudes', solicitudes: leer('chamba-solicitudes', []) }, '*')
       p.postMessage({ tipo: 'puente-ofertas', respuestas: leer<{ id: string; ms?: number }[]>('chamba-ofertas', []).map(r => ({ ...r, ms: r.ms ?? Date.now() })) }, '*')
       const entregas = leer<Record<string, { archivos: Record<string, string>; enviado?: string }>>('chamba-documentos', {})
-      const solicitudes = leer<{ id: string; puestoId: string }[]>('chamba-solicitudes', [])
+      const solicitudes = leer<{ id: string; puestoId: string; telefono?: string }[]>('chamba-solicitudes', [])
+      const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
       const envios: Record<string, Record<string, number>> = {}
       for (const [id, e] of Object.entries(entregas)) {
         if (!e.enviado) continue
-        if (id === 'perfil') continue
+        if (id === 'perfil' || id.startsWith('perfil:')) continue
         const ms = Date.parse(e.enviado) || 1
-        const suyos = { ...(entregas.perfil?.archivos ?? {}), ...e.archivos }
+        const suyos = { ...perfilDe(id), ...e.archivos }
         envios[id] = Object.fromEntries(Object.keys(suyos).map(d => [d, ms]))
       }
       p.postMessage({ tipo: 'puente-documentos', envios }, '*')
@@ -37,7 +38,7 @@ export function PuenteWeb() {
         const d = datosIngreso(ing, id)
         const sol = solicitudes.find(s => s.id === id)
         const puesto = puestos.find(x => x.id === sol?.puestoId)
-        const tiene = (doc: string) => Boolean(entregas[id]?.archivos?.[doc] ?? entregas.perfil?.archivos?.[doc])
+        const tiene = (doc: string) => Boolean(entregas[id]?.archivos?.[doc] ?? perfilDe(id)[doc])
         datos[id] = {
           emergencia: Boolean(d.emergencia), clabe: Boolean(d.cuenta), talla: Boolean(d.talla),
           'docs-ingreso': documentosDeIngreso().every(x => tiene(x.id)),

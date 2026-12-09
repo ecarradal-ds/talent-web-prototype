@@ -53,6 +53,7 @@ export default function PostularmePage() {
   const [experienciaEscrita, setExperiencia] = useState<Experiencia>()
   const [codigo, setCodigo] = useState('')
   const [escolaridadEscrita, setEscolaridad] = useState<string | null>(null)
+  const [tiempos, setTiempos] = useState<Record<string, string>>({})
   // Con cuenta no hay que llenar nada; el formulario solo sale si lo pide.
   const [editando, setEditando] = useState(false)
   const yaAqui = useProcesoDeVacante(sesion, id)
@@ -124,6 +125,7 @@ export default function PostularmePage() {
       distanciaKm: ubicacion ? Math.round(kmA(elegida.sede, ubicacion)) : undefined,
       distanciaMin: ubicacion ? minutosA(elegida.sede, ubicacion) : undefined,
       escolaridad: escolaridad || undefined,
+      habilidades: (elegida.puesto.habilidades ?? []).filter(h => tiempos[h]?.trim() && Number(tiempos[h]) >= 0).map(h => ({ nombre: h, anios: Number(tiempos[h]) })),
       esEmpleado,
     })
     // Con la cuenta ya creada (WhatsApp), lo que sigue es el correo, salvo que ya lo tenga validado.
@@ -338,6 +340,19 @@ export default function PostularmePage() {
           onChange={setEscolaridad}
           size="lg"
         />
+
+        {(elegida.puesto.habilidades ?? []).length > 0 && (
+          <div className="mt-4 flex flex-col gap-3">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">¿Cuánto tiempo llevas en cada habilidad?</h3>
+            {(elegida.puesto.habilidades ?? []).map(h => (
+              <Input
+                key={h} label={h} size="lg" type="number" inputMode="decimal" min={0} max={50} step={0.1} placeholder="Ej. 2.5"
+                hint="Años que llevas con esto. Puedes usar decimales; si aún no, deja 0."
+                value={tiempos[h] ?? ''} onChange={e => setTiempos(prev => ({ ...prev, [h]: e.target.value }))}
+              />
+            ))}
+          </div>
+        )}
 
         <Separator className="my-6" />
 

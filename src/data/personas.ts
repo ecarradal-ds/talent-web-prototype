@@ -6,7 +6,7 @@ export interface Puesto {
   id: string; nombre: string; cliente: string; sede: string; departamento: string; vertical: string
   empresa: string; centroCosto: string; horario: string; hcAutorizado: number; hcOcupado: number
   sueldoBase: number; negociable: boolean; tthObjetivo: number; reportaA?: string
-  documentos: string[]; requisitos: string[]; /** Equipo que necesita la persona para su trabajo (se entrega al ingresar). */
+  documentos: string[]; requisitos: string[]; /** Habilidades que pide la vacante (texto libre): la persona dice cuánto tiempo lleva en cada una. */ habilidades?: string[]; /** Equipo que necesita la persona para su trabajo (se entrega al ingresar). */
   activos: string[]; abierto: boolean
 }
 

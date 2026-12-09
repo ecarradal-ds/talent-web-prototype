@@ -29,6 +29,8 @@ export interface Solicitud {
   distanciaMin?: number
   /** Su escolaridad (id de `escolaridades`). */
   escolaridad?: string
+  /** Cuánto tiempo lleva en cada habilidad que pide la vacante (años). */
+  habilidades?: { nombre: string; anios: number }[]
   /** Ya trabaja en Daystore: su proceso es de crecimiento interno. */
   esEmpleado?: boolean
 }
@@ -79,6 +81,7 @@ export function guardarSolicitud(s: {
   distanciaKm?: number
   distanciaMin?: number
   escolaridad?: string
+  habilidades?: { nombre: string; anios: number }[]
   esEmpleado?: boolean
 }) {
   const nueva: Solicitud = {
@@ -93,6 +96,7 @@ export function guardarSolicitud(s: {
     distanciaKm: s.distanciaKm,
     distanciaMin: s.distanciaMin,
     escolaridad: s.escolaridad,
+    habilidades: s.habilidades,
     esEmpleado: s.esEmpleado,
   }
   try { localStorage.setItem(CLAVE, JSON.stringify([...leer(), nueva])) } catch { /* modo privado */ }

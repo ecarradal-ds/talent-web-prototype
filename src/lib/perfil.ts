@@ -50,42 +50,79 @@ export const DOCUMENTOS_BASE = ['ine', 'nss', 'csf']
 
 const VACIO: Perfil = { telefono: '', dias: [], turnos: [], oficios: [] }
 
-const CLAVE = 'chamba-perfil'
+/**
+ * Cada persona tiene lo suyo: el perfil, los documentos y los datos de ingreso se guardan por
+ * celular (WhatsApp, la llave de la cuenta). Quien entra con otro número no ve nada del anterior.
+ * Sin sesión, lo que va escribiendo al postularse queda en un borrador sin número.
+ */
+export function telefonoActual(): string {
+  try {
+    const s = JSON.parse(localStorage.getItem('chamba-sesion') ?? 'null') as { telefono?: string } | null
+    return typeof s?.telefono === 'string' ? s.telefono : ''
+  } catch { return '' }
+}
+
+const CLAVE = 'chamba-perfiles'
+const CLAVE_VIEJA = 'chamba-perfil'
 const oyentes = new Set<() => void>()
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
 
-let cache: { crudo: string | null; valor: Perfil } = { crudo: null, valor: VACIO }
+let cache: { crudo: string | null; tel: string; valor: Perfil } = { crudo: null, tel: '', valor: VACIO }
+
+function normalizar(p: Partial<Perfil>): Perfil {
+  return {
+    telefono: typeof p.telefono === 'string' ? p.telefono : '',
+    correo: p.correo,
+    correoValidado: p.correoValidado === true && Boolean(p.correo),
+    colonia: p.colonia,
+    escolaridad: p.escolaridad,
+    notaVoz: p.notaVoz,
+    dias: Array.isArray(p.dias) ? p.dias : [],
+    turnos: Array.isArray(p.turnos) ? p.turnos : [],
+    oficios: Array.isArray(p.oficios) ? p.oficios : [],
+    cv: p.cv,
+  }
+}
+
+function todos(): Record<string, Partial<Perfil>> {
+  try {
+    const m = JSON.parse(localStorage.getItem(CLAVE) ?? '{}') as Record<string, Partial<Perfil>>
+    // El perfil de antes (uno solo por teléfono físico) pasa a su dueño.
+    const vieja = localStorage.getItem(CLAVE_VIEJA)
+    if (vieja) {
+      const p = JSON.parse(vieja) as Partial<Perfil>
+      const dueno = typeof p.telefono === 'string' ? p.telefono : ''
+      if (!(dueno in m)) m[dueno] = p
+      localStorage.setItem(CLAVE, JSON.stringify(m))
+      localStorage.removeItem(CLAVE_VIEJA)
+    }
+    return m && typeof m === 'object' ? m : {}
+  } catch { return {} }
+}
 
 function leer(): Perfil {
   let crudo: string | null = null
-  try { crudo = localStorage.getItem(CLAVE) } catch { crudo = null }
-  if (crudo !== cache.crudo) {
-    let valor = VACIO
-    if (crudo) {
-      try {
-        const p = JSON.parse(crudo) as Partial<Perfil>
-        valor = {
-          telefono: typeof p.telefono === 'string' ? p.telefono : '',
-          correo: p.correo,
-          correoValidado: p.correoValidado === true && Boolean(p.correo),
-          colonia: p.colonia,
-          escolaridad: p.escolaridad,
-          notaVoz: p.notaVoz,
-          dias: Array.isArray(p.dias) ? p.dias : [],
-          turnos: Array.isArray(p.turnos) ? p.turnos : [],
-          oficios: Array.isArray(p.oficios) ? p.oficios : [],
-          cv: p.cv,
-        }
-      } catch { valor = VACIO }
-    }
-    cache = { crudo, valor }
+  const tel = telefonoActual()
+  try { crudo = (localStorage.getItem(CLAVE) ?? '') + '|' + (localStorage.getItem(CLAVE_VIEJA) ?? '') } catch { crudo = null }
+  if (crudo !== cache.crudo || tel !== cache.tel) {
+    const m = todos()
+    cache = { crudo, tel, valor: m[tel] ? normalizar(m[tel]) : VACIO }
   }
   return cache.valor
 }
 
+/** El perfil de un celular en particular (para quien recluta: cada candidato tiene el suyo). */
+export function perfilDe(telefono: string): Perfil {
+  const m = todos()
+  return m[telefono] ? normalizar(m[telefono]) : VACIO
+}
+
+/** Guarda en el perfil de quien tiene la sesión (o, si cambia de número al postularse, en el de ese número). */
 export function guardarPerfil(cambios: Partial<Perfil>) {
-  const nuevo = { ...leer(), ...cambios }
-  try { localStorage.setItem(CLAVE, JSON.stringify(nuevo)) } catch { /* modo privado */ }
+  const tel = typeof cambios.telefono === 'string' && cambios.telefono ? cambios.telefono : telefonoActual()
+  const m = todos()
+  m[tel] = { ...normalizar(m[tel] ?? {}), ...cambios, telefono: cambios.telefono ?? m[tel]?.telefono ?? tel }
+  try { localStorage.setItem(CLAVE, JSON.stringify(m)) } catch { /* modo privado */ }
   oyentes.forEach(f => f())
 }
 

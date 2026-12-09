@@ -62,7 +62,7 @@ export function MisDatos() {
   const procesos = useMisProcesos(sesion)
 
   const base = tiposDocumento.filter(d => DOCUMENTOS_BASE.includes(d.id))
-  const entrega = entregaDe(entregas, PERFIL)
+  const entrega = entregaDe(entregas, PERFIL())
   const subidos = base.filter(d => entrega.archivos[d.id]).length
   // Son opcionales hasta que RH da el visto bueno: ahí ya son la condición para seguir.
   const vistoBueno = procesos.find(p => p.etapa === 'a-alta')
@@ -218,7 +218,7 @@ export function MisDatos() {
             key={d.id}
             doc={d}
             archivo={entrega.archivos[d.id]}
-            cambiar={archivo => ponerDocumento(PERFIL, d.id, archivo)}
+            cambiar={archivo => ponerDocumento(PERFIL(), d.id, archivo)}
           />
         ))}
       </div>

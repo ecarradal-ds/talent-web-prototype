@@ -4,12 +4,12 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRightLeft, Check, FileText, Mic, MessageCircleQuestion, Sparkles } from 'lucide-react'
 import { Alert, Badge, Card, Logo, Separator } from '@/components/ds'
 import { useBolsa } from '@/lib/bolsa'
-import { usePerfil } from '@/lib/perfil'
+import { perfilDe, usePerfil } from '@/lib/perfil'
 import { esCambioDePuesto, puestoQueDeja, useProcesosVivos, useQuedadas } from '@/lib/cierre'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { useUsuario } from '@/context/UsuarioContext'
 import { reloj } from '@/components/proto/MiExperiencia'
-import { archivoDe, entregaDe, useEntregas } from '@/lib/documentos'
+import { archivoDe, clavePerfil, entregaDe, useEntregas } from '@/lib/documentos'
 import { cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
 import { documentosExtras } from '@/data/documentos'
 import { soloDigitos, varianteEtapa } from '@/data/usuario'
@@ -31,10 +31,11 @@ const nombreEtapaRH = (etapa: string) =>
   etapasSeleccion.find(e => e.id === etapa)?.nombre ?? '—'
 
 /** Lo que la persona llenó en su perfil, del lado de quien recluta. */
-function SuPerfil() {
-  const perfil = usePerfil()
+function SuPerfil({ telefono }: { telefono: string }) {
+  usePerfil() // para volver a pintar cuando cambie
+  const perfil = perfilDe(soloDigitos(telefono))
   const entregas = useEntregas()
-  const papeles = tiposDocumento.filter(d => entregaDe(entregas, 'perfil').archivos[d.id])
+  const papeles = tiposDocumento.filter(d => entregaDe(entregas, clavePerfil(soloDigitos(telefono))).archivos[d.id])
   const hay = perfil.colonia || perfil.notaVoz || perfil.cv
     || perfil.dias.length || perfil.turnos.length || perfil.oficios.length || papeles.length
   if (!hay) return null
@@ -149,7 +150,6 @@ function CompletarElIngreso({ id, puestoId }: { id: string; puestoId?: string })
 
 export default function TableroPage() {
   const bolsa = useBolsa()
-  const perfil = usePerfil()
   const preguntas = usePreguntas()
   const { sesion } = useUsuario()
   // Para saber cuáles de estos renglones son un cambio de puesto y no una contratación nueva.
@@ -277,7 +277,7 @@ export default function TableroPage() {
                 {c.etapa === 'a-alta' && <CompletarElIngreso id={c.id} puestoId={c.puesto} />}
 
                 {/* El perfil es de quien lo llenó: solo se enseña en su renglón. */}
-                {soloDigitos(perfil.telefono) === soloDigitos(c.telefono) && <SuPerfil />}
+                <SuPerfil telefono={c.telefono} />
               </Card>
             )
           })}

@@ -117,3 +117,6 @@ export const escolaridades = [
 export type EscolaridadId = (typeof escolaridades)[number]['id']
 export const nombreEscolaridad = (id?: string) => escolaridades.find(e => e.id === id)?.nombre
 export const nivelEscolaridad = (id?: string) => escolaridades.find(e => e.id === id)?.nivel ?? 0
+
+/** Tiempo en una habilidad, en años con decimal: «2.5 años». */
+export const textoAnios = (n: number) => `${n} ${n === 1 ? 'año' : 'años'}`
