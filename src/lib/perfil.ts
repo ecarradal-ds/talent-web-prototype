@@ -9,8 +9,10 @@ import { useSyncExternalStore } from 'react'
 export interface Perfil {
   /** De quién es, para que quien recluta sepa a qué candidato pertenece. */
   telefono: string
-  /** Su correo. Es el único dato que sí pedimos: por ahí van las citas y la oferta. */
+  /** Su correo: se pide en un segundo paso, después del WhatsApp, y se valida. Por ahí van las citas y la oferta. */
   correo?: string
+  /** Si ya lo validó con el código que le llegó al correo. */
+  correoValidado?: boolean
   /** Colonia o referencia de dónde vive. */
   colonia?: string
   /** Segundos de su nota de voz, si la grabó. */
@@ -63,6 +65,7 @@ function leer(): Perfil {
         valor = {
           telefono: typeof p.telefono === 'string' ? p.telefono : '',
           correo: p.correo,
+          correoValidado: p.correoValidado === true && Boolean(p.correo),
           colonia: p.colonia,
           notaVoz: p.notaVoz,
           dias: Array.isArray(p.dias) ? p.dias : [],

@@ -61,7 +61,6 @@ interface Props {
   turnos: string[]
   tipos: string[]
   conUbicacion: boolean
-  radioKm: number
   /** Cuántos empleos quedan con lo elegido, para decirlo en el botón de cerrar. */
   resultados: number
   /** Hay algo distinto a lo de siempre: se marca el ícono con un punto. */
@@ -72,7 +71,7 @@ interface Props {
 
 /** Ícono de filtros y su panel. La lista se actualiza en cuanto eliges; no hay que «aplicar». */
 export function FiltroVacantes({
-  filtros, cambiar, zonas, turnos, tipos, conUbicacion, radioKm, resultados, marcado, compacto = false,
+  filtros, cambiar, zonas, turnos, tipos, conUbicacion, resultados, marcado, compacto = false,
 }: Props) {
   const [abierto, setAbierto] = useState(false)
   const set = (parte: Partial<Filtros>) => cambiar({ ...filtros, ...parte })
@@ -116,9 +115,9 @@ export function FiltroVacantes({
             </Opcion>
           </Grupo>
 
-          <Grupo titulo="Sucursal">
+          <Grupo titulo="Zona">
             <Opcion activa={filtros.lugar === 'todos'} onClick={() => set({ lugar: 'todos' })}>
-              {conUbicacion ? `Todas las de cerca · ${radioKm} km` : 'Toda la ciudad'}
+              {conUbicacion ? 'Todas, de la más cerca a la más lejos' : 'Todas las zonas'}
             </Opcion>
             {zonas.map(z => (
               <Opcion key={z} activa={filtros.lugar === z} onClick={() => set({ lugar: z })}>
@@ -126,13 +125,6 @@ export function FiltroVacantes({
               </Opcion>
             ))}
           </Grupo>
-
-          {/* Más allá del radio no hay filtro que valga: esos empleos no se enseñan. */}
-          {conUbicacion && (
-            <p className="mt-2 px-3 text-sm text-slate-500 dark:text-slate-400">
-              Solo se muestran empleos a {radioKm} km o menos de donde vives.
-            </p>
-          )}
 
           <Grupo titulo="Turno">
             <Opcion activa={filtros.turno === 'todos'} onClick={() => set({ turno: 'todos' })}>

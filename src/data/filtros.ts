@@ -38,9 +38,10 @@ const tipoPorPuesto: Record<string, Tipo> = {
   'Auxiliar de limpieza': 'Limpieza',
 }
 
-export const tipoDeNombre = (nombre: string): Tipo => tipoPorPuesto[nombre] ?? 'Almacén'
+export const tipoDeNombre = (nombre: string, corporativo = false): Tipo => tipoPorPuesto[nombre] ?? (corporativo ? 'Oficina' : 'Almacén')
 
-export const tipoDe = (v: Vacante): Tipo => tipoDeNombre(v.puesto.nombre)
+/** Los puestos administrativos (vertical corporativo) también se publican en Chamba: sin tipo propio caen en Oficina. */
+export const tipoDe = (v: Vacante): Tipo => tipoDeNombre(v.puesto.nombre, v.puesto.vertical === 'corporativo')
 
 /** Solo se ofrecen los que hoy llevan a algo: un filtro vacío nada más estorba. */
 export const turnosDisponibles = (lista: Vacante[]): Turno[] =>

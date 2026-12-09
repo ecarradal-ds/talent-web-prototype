@@ -1,13 +1,16 @@
 'use client'
 
+import { useState } from 'react'
 import { LocateFixed, Mail } from 'lucide-react'
-import { Alert, Button, Input, Separator } from '@/components/ds'
+import { Alert, Badge, Button, Input, Separator } from '@/components/ds'
+import { VerificarCorreo } from '@/components/proto/VerificarCorreo'
+import { ponerCorreoASolicitudes } from '@/lib/solicitudes'
 import { SubirDocumento } from '@/components/proto/SubirDocumento'
 import { GrabarVoz, SubirArchivo } from '@/components/proto/MiExperiencia'
 import { useUsuario } from '@/context/UsuarioContext'
 import { useUbicacion } from '@/context/UbicacionContext'
 import {
-  alternar, correoValido, DIAS, DOCUMENTOS_BASE, guardarPerfil, MAX_VOZ_SEGUNDOS, OFICIOS,
+  alternar, DIAS, DOCUMENTOS_BASE, guardarPerfil, MAX_VOZ_SEGUNDOS, OFICIOS,
   TURNOS, usePerfil,
 } from '@/lib/perfil'
 import { entregaDe, PERFIL, ponerDocumento, useEntregas } from '@/lib/documentos'
@@ -69,34 +72,32 @@ export function MisDatos() {
   const guardar = (cambios: Parameters<typeof guardarPerfil>[0]) =>
     guardarPerfil({ telefono: sesion?.telefono ?? '', ...cambios })
 
-  // Lo único que sí le pedimos. Vacío no se regaña: se avisa cuando escribió algo incompleto.
-  const correo = perfil.correo ?? ''
-  const errorCorreo = correo.trim() && !correoValido(correo)
-    ? 'Revisa tu correo: se ve incompleto.'
-    : undefined
+  // El correo se pide después del WhatsApp y se valida con un código; si lo cambia, se vuelve a validar.
+  const [cambiandoCorreo, setCambiandoCorreo] = useState(false)
+  const validado = Boolean(perfil.correo && perfil.correoValidado)
 
   return (
     <>
-      {/* Nada es obligatorio menos esto: sin correo no le podemos mandar la cita ni la oferta. */}
       <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tu correo</h3>
       <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-        Es el único que sí te pedimos: por ahí te mandamos la cita, la oferta y tu contrato.
+        Por ahí te mandamos la cita y la oferta. Tu cuenta es tu WhatsApp; el correo se valida con un código.
       </p>
       <div className="mt-3">
-        <Input
-          type="email"
-          inputMode="email"
-          placeholder="tucorreo@ejemplo.com"
-          aria-label="Tu correo"
-          value={correo}
-          onChange={e => guardar({ correo: e.target.value })}
-          error={errorCorreo}
-          autoComplete="email"
-          leftIcon={<Mail aria-hidden="true" />}
-          size="lg"
-          fullWidth
-          required
-        />
+        {validado && !cambiandoCorreo ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-2 text-base text-slate-900 dark:text-slate-100">
+              <Mail className="w-5 h-5 shrink-0 text-slate-400" aria-hidden="true" />
+              <span className="truncate">{perfil.correo}</span>
+              <Badge size="sm" variant="success" dot>Validado</Badge>
+            </p>
+            <Button size="sm" variant="ghost" onClick={() => setCambiandoCorreo(true)}>Cambiar correo</Button>
+          </div>
+        ) : (
+          <VerificarCorreo
+            inicial={perfil.correo ?? ''}
+            onVerificado={c => { guardar({ correo: c, correoValidado: true }); ponerCorreoASolicitudes(sesion?.telefono ?? '', c); setCambiandoCorreo(false) }}
+          />
+        )}
       </div>
 
       <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">¿Dónde vives?</h3>

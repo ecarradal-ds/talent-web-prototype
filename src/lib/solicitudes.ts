@@ -15,7 +15,7 @@ export interface Solicitud {
   /** Solo dígitos: con esto la amarramos a quien entra. */
   telefono: string
   nombre: string
-  /** Su correo: obligatorio al postularse, para poder mandarle la cita y la oferta. */
+  /** Su correo, ya validado: se pide en un segundo paso, después del WhatsApp. */
   correo?: string
   /** La vacante elegida, que ya trae su sede. */
   puestoId: string
@@ -88,6 +88,14 @@ export function guardarSolicitud(s: {
     distanciaMin: s.distanciaMin,
   }
   try { localStorage.setItem(CLAVE, JSON.stringify([...leer(), nueva])) } catch { /* modo privado */ }
+  oyentes.forEach(f => f())
+}
+
+/** Ya validó su correo: se le pone a sus solicitudes, que se mandaron antes de tenerlo. */
+export function ponerCorreoASolicitudes(telefono: string, correo: string) {
+  const tel = soloDigitos(telefono)
+  const lista = leer().map(s => (s.telefono === tel ? { ...s, correo: correo.trim() } : s))
+  try { localStorage.setItem(CLAVE, JSON.stringify(lista)) } catch { /* modo privado */ }
   oyentes.forEach(f => f())
 }
 

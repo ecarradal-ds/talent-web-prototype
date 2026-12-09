@@ -17,7 +17,6 @@ import { enElRadio, kmA, minutosA, textoMinutos, vacantes } from '@/data/vacante
 export function OtrosEmpleos({ actual, cuantas = 6 }: { actual: string; cuantas?: number }) {
   const { ubicacion } = useUbicacion()
 
-  // Lo que no está a 20 km tampoco se cuela por aquí: si no se puede pedir, no se enseña.
   const lista = enElRadio(vacantes, ubicacion)
     .filter(v => v.puesto.id !== actual)
     .map(v => ({

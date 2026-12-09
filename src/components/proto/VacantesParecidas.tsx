@@ -20,7 +20,7 @@ export function VacantesParecidas({
   const { ubicacion } = useUbicacion()
 
   const puesto = puestos.find(p => p.id === puestoId)
-  const tipo = puesto ? tipoDeNombre(puesto.nombre) : undefined
+  const tipo = puesto ? tipoDeNombre(puesto.nombre, puesto.vertical === 'corporativo') : undefined
   const fuera = new Set([puestoId, ...excluir])
 
   const candidatas = enElRadio(vacantes, ubicacion).filter(v => !fuera.has(v.puesto.id))

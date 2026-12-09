@@ -12,7 +12,7 @@ import { useUbicacion } from '@/context/UbicacionContext'
 import { elegirSimulacion, useSimulacionDistancia } from '@/lib/simulacionDistancia'
 import { descripcionDe, sueldoDicho } from '@/data/descripciones'
 import { usePuente, vacantesDe } from '@/lib/puente'
-import { enElRadio, kmA, minutosA, porSucursal, nivelKm, RADIO_KM, textoMinutos, vacantes, type Vacante } from '@/data/vacantes'
+import { enElRadio, kmA, minutosA, porSucursal, nivelKm, textoMinutos, vacantes, type Vacante } from '@/data/vacantes'
 import { tipoDe, tiposDisponibles, turnoDe, turnosDisponibles } from '@/data/filtros'
 
 /** Cuántas vacantes caben en una pantalla antes de que valga la pena partirla en páginas. */
@@ -88,7 +88,7 @@ function Vacantes() {
   const versionPuente = usePuente()
   // Lo que escribió en la barra de arriba llega por la URL; de ahí en adelante es de aquí.
   const parametros = useSearchParams()
-  const { ubicacion, permiso, preguntar } = useUbicacion()
+  const { ubicacion, permiso, preguntar, rechazar } = useUbicacion()
   const simulacion = useSimulacionDistancia()
   const [busqueda, setBusqueda] = useState(parametros.get('buscar') ?? '')
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES)
@@ -97,7 +97,7 @@ function Vacantes() {
 
   // Sin ubicación, «cerca de mí» no significa nada: se cae a lo más nuevo.
   const orden = !ubicacion && filtros.orden === 'cerca' ? 'recientes' : filtros.orden
-  // Lo que se puede pedir hoy: solo lo que queda a 20 km o menos. Fuera de ahí no hay filtro.
+  // La ubicación no restringe: toda vacante publicada se ve; la ubicación solo ordena y pone la distancia.
   const alAlcance = useMemo(() => enElRadio(vacantesDe(versionPuente), ubicacion), [ubicacion, versionPuente])
 
   // Las sucursales de cerca, de la más cerca a la más lejos: así se ofrecen en el filtro.
@@ -183,7 +183,6 @@ function Vacantes() {
               turnos={turnos}
               tipos={tipos}
               conUbicacion={Boolean(ubicacion)}
-              radioKm={RADIO_KM}
               resultados={lista.length}
               marcado={marcado}
               compacto
@@ -214,7 +213,6 @@ function Vacantes() {
             turnos={turnos}
             tipos={tipos}
             conUbicacion={Boolean(ubicacion)}
-            radioKm={RADIO_KM}
             resultados={lista.length}
             marcado={marcado}
           />
@@ -228,7 +226,7 @@ function Vacantes() {
             {lugar !== 'todos'
               ? ` en ${lugar}`
               : ubicacion
-                ? ` a ${RADIO_KM} km o menos de ti`
+                ? ' · de la más cerca a la más lejos'
                 : ''}
           </span>
 
@@ -238,7 +236,17 @@ function Vacantes() {
               onClick={() => filtrar({ ...filtros, lugar: 'todos' })}
               className="cursor-pointer text-blue-600 hover:underline dark:text-blue-400"
             >
-              Ver todas las sucursales de cerca
+              Ver todas las zonas
+            </button>
+          )}
+          {ubicacion && (
+            <button
+              type="button"
+              onClick={rechazar}
+              className="flex cursor-pointer items-center gap-1 text-blue-600 hover:underline dark:text-blue-400"
+            >
+              <LocateFixed className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Quitar mi ubicación
             </button>
           )}
           {!ubicacion && permiso === 'no' && (

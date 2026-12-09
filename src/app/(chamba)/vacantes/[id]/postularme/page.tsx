@@ -2,15 +2,16 @@
 
 import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, CheckCircle2, ClipboardList, Mail, MapPin, MessageCircle, Pencil, Phone, UserCheck, Wallet } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ClipboardList, MapPin, MessageCircle, Pencil, Phone, UserCheck, Wallet } from 'lucide-react'
 import { Alert, Button, Card, Dropdown, Input, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { AvisoPrivacidad } from '@/components/proto/AvisoPrivacidad'
+import { VerificarCorreo } from '@/components/proto/VerificarCorreo'
 import { MiExperiencia, type Experiencia } from '@/components/proto/MiExperiencia'
 import { useUsuario } from '@/context/UsuarioContext'
 import { formatoTelefono, identificar, soloDigitos } from '@/data/usuario'
-import { guardarSolicitud } from '@/lib/solicitudes'
-import { correoValido, guardarPerfil, usePerfil } from '@/lib/perfil'
+import { guardarSolicitud, ponerCorreoASolicitudes } from '@/lib/solicitudes'
+import { guardarPerfil, usePerfil } from '@/lib/perfil'
 import { useProcesoDeVacante } from '@/lib/misProcesos'
 import { comoEsElProceso } from '@/data/procesos'
 import { formatoMoneda } from '@/data/personas'
@@ -19,10 +20,13 @@ import { usePuente } from '@/lib/puente'
 import { kmA, minutosA, vacantes } from '@/data/vacantes'
 import { useUbicacion } from '@/context/UbicacionContext'
 
-/** Con el celular y un código de cuatro números se crea la cuenta y se aplica. */
+/**
+ * El WhatsApp es la llave de la cuenta: con el celular y un código de cuatro números se crea y
+ * se aplica. El correo se pide en un segundo paso y también se valida con un código.
+ */
 const LARGO_CODIGO = 4
 
-type Paso = 'datos' | 'codigo' | 'listo'
+type Paso = 'datos' | 'codigo' | 'correo' | 'listo'
 
 export default function PostularmePage() {
   usePuente()
@@ -40,10 +44,6 @@ export default function PostularmePage() {
   const [telefonoEscrito, setTelefono] = useState<string | null>(null)
   const nombre = nombreEscrito ?? sesion?.nombre ?? ''
   const telefono = telefonoEscrito ?? (sesion ? formatoTelefono(sesion.telefono) : '')
-  // El correo también lo conocemos si ya lo dio antes: se deriva igual que el nombre.
-  const [correoEscrito, setCorreo] = useState<string | null>(null)
-  // Para no regañarla por un campo vacío que todavía no toca: el aviso sale al salirse de él.
-  const [intento, setIntento] = useState(false)
   const [estado, setEstado] = useState(v?.sede.estado ?? '')
   const [ciudad, setCiudad] = useState(v?.sede.municipio ?? '')
   const [desde, setDesde] = useState('')
@@ -55,13 +55,8 @@ export default function PostularmePage() {
   const [editando, setEditando] = useState(false)
   const yaAqui = useProcesoDeVacante(sesion, id)
   const perfil = usePerfil()
-  const correo = correoEscrito ?? perfil.correo ?? ''
-  /*
-   * Si ya lo tenía guardado, se enseña y ya. Si no, el campo se queda puesto mientras
-   * escribe: mirar el criterio de lo guardado, y no de lo que lleva tecleado, evita que el
-   * campo desaparezca a media palabra en cuanto el texto alcanza a verse como un correo.
-   */
-  const yaTieneCorreo = correoValido(perfil.correo ?? '')
+  // Su correo, si ya lo validó antes: se le enseña y no se le vuelve a pedir.
+  const correoValidado = perfil.correoValidado ? perfil.correo : undefined
   const experiencia = experienciaEscrita ?? { segundos: perfil.notaVoz, archivo: perfil.cv }
 
   if (!v) {
@@ -96,16 +91,6 @@ export default function PostularmePage() {
   const errorNombre = nombre.trim() && nombre.trim().split(/\s+/).length < 2
     ? 'Escribe tu nombre y tu apellido.'
     : undefined
-  /*
-   * El correo sí es obligatorio: por ahí van la cita, la oferta y el contrato, y es lo único
-   * que queda si cambia de número. Se avisa en cuanto escribió algo que no se ve completo; si
-   * está vacío, el botón no deja seguir y el campo lo dice al intentarlo.
-   */
-  const errorCorreo = !correo.trim()
-    ? (intento ? 'Escribe tu correo: por ahí te mandamos la cita y la oferta.' : undefined)
-    : !correoValido(correo)
-      ? 'Revisa tu correo: se ve incompleto.'
-      : undefined
   const nDesde = Number(soloDigitos(desde)) || undefined
   const nHasta = Number(soloDigitos(hasta)) || undefined
   const errorRango = nDesde && nHasta && nHasta < nDesde
@@ -114,7 +99,6 @@ export default function PostularmePage() {
 
   const listoParaSeguir = nombre.trim().split(/\s+/).length >= 2
     && digitos.length === 10
-    && correoValido(correo)
     && !errorRango
 
   const guardar = () => {
@@ -122,7 +106,6 @@ export default function PostularmePage() {
     if (!perfil.telefono || perfil.telefono === digitos) {
       guardarPerfil({
         telefono: digitos,
-        correo: correo.trim(),
         notaVoz: experiencia.segundos,
         cv: experiencia.archivo,
       })
@@ -130,14 +113,15 @@ export default function PostularmePage() {
     guardarSolicitud({
       telefono: digitos,
       nombre,
-      correo: correo.trim(),
+      correo: correoValidado,
       puestoId: elegida.puesto.id,
       sueldoDesde: nDesde,
       sueldoHasta: nHasta,
       distanciaKm: ubicacion ? Math.round(kmA(elegida.sede, ubicacion)) : undefined,
       distanciaMin: ubicacion ? minutosA(elegida.sede, ubicacion) : undefined,
     })
-    setPaso('listo')
+    // Con la cuenta ya creada (WhatsApp), lo que sigue es el correo, salvo que ya lo tenga validado.
+    setPaso(correoValidado ? 'listo' : 'correo')
   }
 
   /** Si ya tiene cuenta con ese celular, no hay nada que verificar. */
@@ -243,6 +227,26 @@ export default function PostularmePage() {
     )
   }
 
+  if (paso === 'correo') {
+    const verificado = (correo: string) => {
+      guardarPerfil({ correo, correoValidado: true })
+      ponerCorreoASolicitudes(digitos, correo)
+      setPaso('listo')
+    }
+    return (
+      <>
+        <Encabezado titulo="Tu correo" />
+        <main className="flex-1 overflow-y-auto px-4 pt-5 pb-24">
+          <h2 className="text-2xl font-bold leading-tight text-slate-900 dark:text-slate-100">Ya casi: tu correo</h2>
+          <p className="mt-1 mb-4 text-base text-slate-500 dark:text-slate-400">
+            Tu cuenta y tu solicitud ya quedaron con tu WhatsApp. Falta tu correo, para mandarte la cita y la oferta.
+          </p>
+          <VerificarCorreo onVerificado={verificado} />
+        </main>
+      </>
+    )
+  }
+
   if (paso === 'codigo') {
     return (
       <>
@@ -298,30 +302,6 @@ export default function PostularmePage() {
     )
   }
 
-  /**
-   * El mismo campo en los dos caminos: el formulario y el atajo de quien ya tiene perfil.
-   * Es una función que devuelve el campo, no un componente: así no se vuelve a montar en
-   * cada tecla y el cursor se queda donde está.
-   */
-  const campoCorreo = () => (
-    <Input
-      label="Correo electrónico"
-      placeholder="tucorreo@ejemplo.com"
-      type="email"
-      inputMode="email"
-      value={correo}
-      onChange={e => setCorreo(e.target.value)}
-      onBlur={() => setIntento(true)}
-      error={errorCorreo}
-      hint="Por aquí te mandamos la cita, la oferta y tu contrato."
-      autoComplete="email"
-      leftIcon={<Mail aria-hidden="true" />}
-      size="lg"
-      fullWidth
-      required
-    />
-  )
-
   return (
     <>
       <Encabezado titulo="Postularme" volver={volver} />
@@ -368,18 +348,10 @@ export default function PostularmePage() {
                 <p className="text-base tabular-nums text-slate-500 dark:text-slate-400">
                   {formatoTelefono(digitos)}
                 </p>
-                {yaTieneCorreo && (
-                  <p className="truncate text-base text-slate-500 dark:text-slate-400">{correo}</p>
+                {correoValidado && (
+                  <p className="truncate text-base text-slate-500 dark:text-slate-400">{correoValidado}</p>
                 )}
               </div>
-
-              {/* Lo único que sí le falta, si entró antes de que pidiéramos el correo. */}
-              {!yaTieneCorreo && (
-                <>
-                  <Separator />
-                  {campoCorreo()}
-                </>
-              )}
 
               <Button
                 variant="ghost"
@@ -454,7 +426,6 @@ export default function PostularmePage() {
             fullWidth
             required
           />
-          {campoCorreo()}
           <Dropdown
             label="Estado donde te postulas"
             options={estados.map(e => ({ value: e, label: e }))}

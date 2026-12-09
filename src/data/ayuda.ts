@@ -14,7 +14,7 @@ export const dudas: Duda[] = [
   },
   {
     pregunta: '¿Necesito correo electrónico?',
-    respuesta: 'Sí, uno al postularte: por ahí te mandamos tu cita, tu oferta y tu contrato. Para entrar a la app no hace falta, con tu celular y un código basta, y el día a día te lo seguimos avisando por WhatsApp.',
+    respuesta: 'Sí, pero en un segundo paso. Primero tu cuenta se crea con tu WhatsApp y un código. Luego te pedimos tu correo y lo validamos con otro código: por ahí te mandamos tu cita y tu oferta. El día a día te lo seguimos avisando por WhatsApp.',
   },
   {
     pregunta: '¿Qué papeles me van a pedir?',
