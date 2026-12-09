@@ -10,10 +10,16 @@ export function db(): Promise<Db> {
   return global_._mongo.then(c => c.db())
 }
 
+/**
+ * Las colecciones del prototipo llevan este prefijo: publicado, la base es `people` del Mongo de Memo,
+ * que comparte con el producto. Así se distinguen y «Reiniciar demo» solo toca las suyas.
+ */
+export const PREFIJO = 'prototipo_'
+
 /** Colecciones del prototipo. Las dos apps usan la misma base; cada una escribe solo lo suyo. */
 export const COL = {
   /** Estado de Chamba (lo que antes vivía en localStorage). */
-  estado: 'chamba_estado',
+  estado: `${PREFIJO}chamba_estado`,
   /** Puente con Chamba: doc `web` (lo escribe People) y doc `chamba` (lo escribe Chamba, aquí). */
-  puente: 'puente',
+  puente: `${PREFIJO}puente`,
 } as const
