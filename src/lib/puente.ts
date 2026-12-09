@@ -13,7 +13,7 @@ import { purgarSolicitudes, type Solicitud } from './solicitudes'
 // va por postMessage y se guarda aquí para que sobreviva a recargar.
 
 export interface VacantePuente { puesto: Puesto; plazas: number; sueldoVisible: boolean; cubierta?: boolean }
-export interface ProcesoPuente { nombre: string; puestoId: string; etapa: string; rechazado: boolean; fechas: Record<string, string>; docs: Record<string, string>; oferta?: { sueldo: number; inicio: string } }
+export interface ProcesoPuente { nombre: string; puestoId: string; etapa: string; rechazado: boolean; fechas: Record<string, string>; docs: Record<string, string>; entrevista?: { fecha: string; hora: string; lugar: string; estado: 'agendada' | 'aceptada'; resultado?: 'paso' }; oferta?: { sueldo: number; inicio: string } }
 export interface BajaPuente { nombre: string; tipo: 'baja' | 'salida'; motivo: string }
 export interface InvitacionPuente { id: string; telefono: string; nombre: string; puestoId: string }
 export interface ResumenPuente { vacantes: VacantePuente[]; puestos?: Puesto[]; procesos: ProcesoPuente[]; invitaciones?: InvitacionPuente[]; bajas?: BajaPuente[] }
@@ -37,7 +37,7 @@ function limpiarDe(puestoIds: string[]) {
     if (!ids.size) return
     const ofertas = JSON.parse(localStorage.getItem('chamba-ofertas') ?? '[]') as { id: string }[]
     localStorage.setItem('chamba-ofertas', JSON.stringify(ofertas.filter(o => !ids.has(o.id))))
-    for (const clave of ['chamba-documentos', 'chamba-ingreso', 'chamba-etapas', 'chamba-cerrados']) {
+    for (const clave of ['chamba-documentos', 'chamba-ingreso', 'chamba-etapas', 'chamba-cerrados', 'chamba-entrevistas']) {
       const m = JSON.parse(localStorage.getItem(clave) ?? 'null')
       if (m && typeof m === 'object' && !Array.isArray(m)) {
         for (const id of ids) delete m[id]

@@ -17,6 +17,8 @@ import { respuestaDe, useRespuestas } from '@/lib/ofertas'
 import { cambioHacia, esCambioDePuesto, puestoQueDeja, useCierres, useProcesosVivos, useQuedadas } from '@/lib/cierre'
 import { RespuestaOferta, TuOferta } from '@/components/proto/TuOferta'
 import { TusDocumentos } from '@/components/proto/TusDocumentos'
+import { TuEntrevista } from '@/components/proto/TuEntrevista'
+import { claveEntrevista, useEntrevistasAceptadas, yaAcepto } from '@/lib/entrevistas'
 import { TuPrimerDia } from '@/components/proto/TuPrimerDia'
 import { VacantesParecidas } from '@/components/proto/VacantesParecidas'
 import { etapaForzada, useEtapas } from '@/lib/etapas'
@@ -38,6 +40,7 @@ export default function ProcesoPage() {
   const quedadas = useQuedadas()
   const cierreDe = useCierres(procesos)
   const entregas = useEntregas()
+  const aceptadas = useEntrevistasAceptadas()
   const c = procesos.find(x => x.id === id)
 
   if (!c) {
@@ -75,11 +78,27 @@ export default function ProcesoPage() {
   const haciaDonde = seVa && seVa.etapa !== 'contratado'
     ? puestos.find(p => p.id === seVa.puesto)?.nombre
     : undefined
-  const todos = pasosDe(c)
+  const entrevistaWeb = procesoWeb(c.nombre, c.puesto ?? '')?.entrevista
+  // Si RH ya marcó que pasó la prueba, ese paso se cumple aunque la oferta todavía no salga.
+  const pasoPrueba = c.etapa === 'entrevista' && entrevistaWeb?.resultado === 'paso'
+  const todos = pasosDe(c).map(p => pasoPrueba && p.etapa === 'entrevista' ? { ...p, cumplido: true, texto: 'Pasaste tu entrevista y pruebas' } : p)
   const pasos = rechazo ? todos.filter(p => p.cumplido) : todos
   // Ya mandó sus documentos y RH aún no los aprueba: ese paso queda «pendiente de aprobación».
   const documentosEnviados = Boolean(entregaDe(entregas, c.id).enviado)
-  const enRevision = (etapa: string, cumplido: boolean) => etapa === 'documentos' && !cumplido && c.etapa === 'documentos' && documentosEnviados
+  // Lo que RH agendó de la entrevista y si la persona ya la aceptó.
+  const entrevista = procesoWeb(c.nombre, c.puesto ?? '')?.entrevista
+  const aceptoEntrevista = Boolean(entrevista) && (entrevista!.estado === 'aceptada' || yaAcepto(aceptadas, c.id, claveEntrevista(entrevista!)))
+  /** Un paso en el que el proceso está parado esperando algo: dice qué, en vez de «todavía no pasa». */
+  const enCurso = (etapa: string, cumplido: boolean): { texto: string; nota: string } | undefined => {
+    if (cumplido || c.etapa !== etapa) return undefined
+    if (etapa === 'documentos' && documentosEnviados) return { texto: 'Pendiente de aprobación de documentos', nota: 'RH los está revisando' }
+    if (etapa === 'entrevista') {
+      if (!entrevista) return { texto: 'Esperando tu entrevista', nota: 'RH te la va a agendar' }
+      if (!aceptoEntrevista) return { texto: 'Esperando que aceptes tu entrevista', nota: 'Acéptala arriba para confirmar' }
+      return { texto: 'Entrevista confirmada, esperando resultado', nota: 'RH te avisa cómo te fue' }
+    }
+    return undefined
+  }
 
   return (
     <>
@@ -184,6 +203,8 @@ export default function ProcesoPage() {
             <TuPrimerDia c={c} />
           ) : c.etapa === 'documentos' ? (
             <TusDocumentos c={c} />
+          ) : c.etapa === 'entrevista' && procesoWeb(c.nombre, c.puesto ?? '')?.entrevista ? (
+            <TuEntrevista c={c} />
           ) : (
             <Card padding="md" className="mt-4 flex gap-3">
               <Clock className="mt-0.5 w-5 h-5 shrink-0 text-blue-500 dark:text-blue-400" aria-hidden="true" />
@@ -205,7 +226,7 @@ export default function ProcesoPage() {
                       'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold',
                       paso.cumplido
                         ? 'border-blue-500 bg-blue-500 text-white'
-                        : enRevision(paso.etapa, paso.cumplido) ? 'border-blue-500 bg-white text-blue-600 dark:bg-slate-800 dark:text-blue-400' : 'border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500',
+                        : enCurso(paso.etapa, paso.cumplido) ? 'border-blue-500 bg-white text-blue-600 dark:bg-slate-800 dark:text-blue-400' : 'border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500',
                     )}
                     aria-hidden="true"
                   >
@@ -227,12 +248,12 @@ export default function ProcesoPage() {
                     'text-base',
                     paso.cumplido
                       ? 'font-medium text-slate-900 dark:text-slate-100'
-                      : enRevision(paso.etapa, paso.cumplido) ? 'font-medium text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500',
+                      : enCurso(paso.etapa, paso.cumplido) ? 'font-medium text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500',
                   )}>
-                    {enRevision(paso.etapa, paso.cumplido) ? 'Pendiente de aprobación de documentos' : paso.texto}
+                    {enCurso(paso.etapa, paso.cumplido)?.texto ?? paso.texto}
                   </p>
                   <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                    {paso.fecha ? fecha(paso.fecha) : enRevision(paso.etapa, paso.cumplido) ? 'RH los está revisando' : 'Todavía no pasa'}
+                    {paso.fecha ? fecha(paso.fecha) : pasoPrueba && paso.etapa === 'entrevista' ? 'RH te prepara tu oferta' : enCurso(paso.etapa, paso.cumplido)?.nota ?? 'Todavía no pasa'}
                   </p>
                 </div>
               </li>

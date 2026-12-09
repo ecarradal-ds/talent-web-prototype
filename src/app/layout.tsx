@@ -5,6 +5,7 @@ import { UsuarioProvider } from '@/context/UsuarioContext'
 import { UbicacionProvider } from '@/context/UbicacionContext'
 import { PuenteWeb } from '@/components/proto/PuenteWeb'
 import { RegistraSW } from '@/components/proto/RegistraSW'
+import { SoloDentroDeLaWeb } from '@/components/proto/SoloDentroDeLaWeb'
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </ThemeProvider>
         <PuenteWeb />
         <RegistraSW />
+        <SoloDentroDeLaWeb />
       </body>
     </html>
   )

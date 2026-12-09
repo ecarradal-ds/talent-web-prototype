@@ -6,7 +6,7 @@ import { datosIngreso } from '@/lib/ingreso'
 import { documentosDeIngreso, documentosDelPuesto } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 
-const CLAVES = ['chamba-solicitudes', 'chamba-ofertas', 'chamba-documentos', 'chamba-ingreso'] as const
+const CLAVES = ['chamba-solicitudes', 'chamba-ofertas', 'chamba-documentos', 'chamba-ingreso', 'chamba-entrevistas'] as const
 const leer = <T,>(k: string, v: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return v } }
 
 /** Habla con la web de RH cuando Chamba va dentro de su iframe: recibe vacantes y procesos, manda lo que hace la persona. */
@@ -18,18 +18,22 @@ export function PuenteWeb() {
       const p = window.parent
       p.postMessage({ tipo: 'puente-solicitudes', solicitudes: leer('chamba-solicitudes', []) }, '*')
       p.postMessage({ tipo: 'puente-ofertas', respuestas: leer<{ id: string; ms?: number }[]>('chamba-ofertas', []).map(r => ({ ...r, ms: r.ms ?? Date.now() })) }, '*')
+      const aceptadas = leer<Record<string, string>>('chamba-entrevistas', {})
+      p.postMessage({ tipo: 'puente-entrevistas', aceptadas: Object.entries(aceptadas).map(([id, clave]) => ({ id, clave })) }, '*')
       const entregas = leer<Record<string, { archivos: Record<string, string>; enviado?: string }>>('chamba-documentos', {})
       const solicitudes = leer<{ id: string; puestoId: string; telefono?: string }[]>('chamba-solicitudes', [])
       const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
       const envios: Record<string, Record<string, number>> = {}
+      const archivos: Record<string, Record<string, string>> = {}
       for (const [id, e] of Object.entries(entregas)) {
         if (!e.enviado) continue
         if (id === 'perfil' || id.startsWith('perfil:')) continue
         const ms = Date.parse(e.enviado) || 1
         const suyos = { ...perfilDe(id), ...e.archivos }
         envios[id] = Object.fromEntries(Object.keys(suyos).map(d => [d, ms]))
+        archivos[id] = suyos
       }
-      p.postMessage({ tipo: 'puente-documentos', envios }, '*')
+      p.postMessage({ tipo: 'puente-documentos', envios, archivos }, '*')
       const ing = leer<Record<string, never>>('chamba-ingreso', {})
       // Los procesos con solicitud también cuentan aunque todavía no hayan llenado nada de su ingreso.
       for (const sol of solicitudes) if (!(sol.id in ing)) (ing as Record<string, unknown>)[sol.id] = {}

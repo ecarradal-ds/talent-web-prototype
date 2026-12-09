@@ -47,7 +47,7 @@ export function SubirDocumento({
       </div>
 
       {archivo ? (
-        <SubirArchivo archivo={archivo} cambiar={cambiar} etiqueta="Tomar foto o subir" />
+        <SubirArchivo archivo={archivo} cambiar={cambiar} etiqueta="Tomar foto o subir" nombre={`${doc.nombre}.pdf`} />
       ) : (
         <div className="flex flex-col gap-2">
           {/* La foto va primero: casi nadie trae el archivo en el teléfono, trae el papel. */}
@@ -60,7 +60,7 @@ export function SubirDocumento({
           >
             Tomar la foto
           </Button>
-          <SubirArchivo archivo={undefined} cambiar={cambiar} etiqueta="O subir un archivo" />
+          <SubirArchivo archivo={undefined} cambiar={cambiar} etiqueta="O subir un archivo" nombre={`${doc.nombre}.pdf`} />
         </div>
       )}
 

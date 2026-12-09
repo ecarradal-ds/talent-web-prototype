@@ -92,8 +92,8 @@ export interface PasoDelProceso {
 export function pasosDe(c: Proceso): PasoDelProceso[] {
   const actual = pasosChamba.findIndex(e => e.id === pasoVisible(c.etapa))
   return pasosChamba.map((e, i) => {
-    // «Documentos» no se cumple al llegar a él, sino al pasar a la entrevista.
-    const cumplido = i <= actual && !(e.id === 'documentos' && i === actual)
+    // «Documentos» y «Entrevista» no se cumplen al llegar a ellos, sino al pasar al siguiente paso.
+    const cumplido = i <= actual && !((e.id === 'documentos' || e.id === 'entrevista') && i === actual)
     return {
       etapa: e.id,
       texto: cumplido ? queFue[e.id] : queFalta[e.id],

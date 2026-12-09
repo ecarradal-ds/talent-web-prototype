@@ -15,7 +15,7 @@ npm install
 npm run dev -- -p 3001      # desde movil/
 ```
 
-Lo normal es correr todo desde la raíz con `npm run dev` y abrir http://localhost:3000/movil,
+Se corre todo desde la raíz con `npm run dev`. Abrir Chamba directo en el 3001 te manda a http://localhost:3000/movil,
 donde Chamba vive dentro de la web de RH y se hablan por `postMessage`.
 
 ## Cómo se guarda la información

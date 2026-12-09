@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FileText, Mic, Square, Trash2, Upload } from 'lucide-react'
 import { Button, Card } from '@/components/ds'
 
@@ -93,38 +93,31 @@ export function GrabarVoz({
 }
 
 /**
- * Subir un archivo. Tampoco se sube nada: solo se queda el nombre, que es suficiente para
- * enseñar cómo se vería.
+ * Subir un archivo. En el prototipo no se abre el selector de archivos ni se sube nada: al tocar,
+ * se simula la subida (un instante «Subiendo…») y el archivo queda con un nombre de ejemplo, que
+ * es lo que luego ve RH en la web.
  */
 export function SubirArchivo({
-  archivo, cambiar, etiqueta, accept = 'image/*,.pdf', icono,
+  archivo, cambiar, etiqueta, nombre = 'documento.pdf', icono,
 }: {
   archivo?: string
   cambiar: (archivo?: string) => void
   etiqueta: string
-  accept?: string
+  /** Cómo se llama el archivo simulado. */
+  nombre?: string
   icono?: React.ReactNode
 }) {
-  const entrada = useRef<HTMLInputElement>(null)
+  const [subiendo, setSubiendo] = useState(false)
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (espera.current) clearTimeout(espera.current) }, [])
 
-  const quitar = () => {
-    cambiar(undefined)
-    if (entrada.current) entrada.current.value = ''
+  const subir = () => {
+    setSubiendo(true)
+    espera.current = setTimeout(() => { setSubiendo(false); cambiar(nombre) }, 900)
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <input
-        ref={entrada}
-        type="file"
-        accept={accept}
-        className="hidden"
-        onChange={e => {
-          const f = e.target.files?.[0]
-          if (f) cambiar(f.name)
-        }}
-      />
-
       {/* Igual que con la voz: con un archivo ya no se ofrece subir otro, se quita este. */}
       {archivo ? (
         <div className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 dark:bg-slate-800">
@@ -132,7 +125,7 @@ export function SubirArchivo({
           <span className="min-w-0 flex-1 truncate text-sm text-slate-700 dark:text-slate-200">{archivo}</span>
           <Button
             variant="ghost" size="sm" aria-label={`Quitar ${archivo}`}
-            onClick={quitar} leftIcon={<Trash2 aria-hidden="true" />}
+            onClick={() => cambiar(undefined)} leftIcon={<Trash2 aria-hidden="true" />}
           />
         </div>
       ) : (
@@ -140,10 +133,11 @@ export function SubirArchivo({
           variant="outline"
           size="lg"
           fullWidth
+          disabled={subiendo}
           leftIcon={icono ?? <Upload aria-hidden="true" />}
-          onClick={() => entrada.current?.click()}
+          onClick={subir}
         >
-          {etiqueta}
+          {subiendo ? 'Subiendo…' : etiqueta}
         </Button>
       )}
     </div>
@@ -170,7 +164,7 @@ export function MiExperiencia({ valor, cambiar }: { valor: Experiencia; cambiar:
           archivo={valor.archivo}
           cambiar={archivo => cambiar({ ...valor, archivo })}
           etiqueta="Subir mi CV"
-          accept=".pdf,.doc,.docx,image/*"
+          nombre="Mi_CV.pdf"
         />
       )}
     </div>

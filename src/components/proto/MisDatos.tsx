@@ -168,7 +168,7 @@ export function MisDatos() {
             archivo={perfil.cv}
             cambiar={cv => guardar({ cv })}
             etiqueta="Subir mi CV"
-            accept=".pdf,.doc,.docx,image/*"
+            nombre="Mi_CV.pdf"
           />
         )}
       </div>
