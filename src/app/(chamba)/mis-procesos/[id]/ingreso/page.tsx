@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Check, ChevronRight, PartyPopper } from 'lucide-react'
+import { Check, ChevronRight, PartyPopper, PenLine } from 'lucide-react'
 import { Alert, Button, Card, Progress } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { TituloPantalla } from '@/components/proto/TituloPantalla'
@@ -14,7 +14,7 @@ import { archivoDe, useEntregas } from '@/lib/documentos'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
 import { documentosExtras } from '@/data/documentos'
 import { puestos } from '@/data/personas'
-import { firmaDe, ingresoDe as diaDeIngreso } from '@/data/procesos'
+import { ingresoDe as diaDeIngreso } from '@/data/procesos'
 import { fecha } from '@/data/vacantes'
 import { cn } from '@/lib/utils'
 
@@ -51,11 +51,9 @@ export default function IngresoPage() {
   })
   const faltan = cuantoFalta(lista)
   const listos = lista.length - faltan
-  const firma = firmaDe(c)
 
   const ir = (p: string) => {
     if (p === 'documentos') return router.push(`/mis-procesos/${c.id}/documentos`)
-    if (p === 'contrato') return router.push(`/mis-procesos/${c.id}/contrato`)
     if (p === 'induccion') return router.push(`/mis-procesos/${c.id}/induccion`)
     setAbierto(a => (a === p ? undefined : p))
   }
@@ -93,8 +91,7 @@ export default function IngresoPage() {
             <Card padding="md" variant="accent" className="mt-4 flex items-start gap-3">
               <PartyPopper className="mt-0.5 w-5 h-5 shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
               <p className="min-w-0 text-base text-slate-700 dark:text-slate-200">
-                Ya quedó todo. Quien lleva tu proceso lo ve listo de su lado
-                {firma ? `; nada más falta tu firma, el ${fecha(firma.fecha)} a las ${firma.hora} en ${firma.sede}` : ''}.
+                Ya quedó todo de tu lado. Solo falta la firma de tu contrato: RH te avisa cuándo.
               </p>
             </Card>
           )}
@@ -137,6 +134,15 @@ export default function IngresoPage() {
               </Card>
             ))}
           </div>
+
+          {/* La firma es de RH y la persona no ve el contrato: solo ve que está en espera. */}
+          <Card padding="md" className="mt-3 flex items-center gap-3">
+            <PenLine className="w-5 h-5 shrink-0 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block text-base font-semibold text-slate-900 dark:text-slate-100">Esperando firma</span>
+              <span className="block text-sm text-slate-500 dark:text-slate-400">RH prepara tu contrato y te avisa cuándo pasar a firmarlo.</span>
+            </span>
+          </Card>
 
           <Button
             variant="secondary"

@@ -93,7 +93,7 @@ function MisProcesos() {
   const entregas = useEntregas()
 
   /*
-   * Los documentos base (INE, CURP, constancia, NSS) no viven en el proceso: viven en la
+   * Los documentos base (INE, NSS, constancia) no viven en el proceso: viven en la
    * persona, en su perfil. Si lo que le falta para seguir es alguno de esos, el renglón del
    * proceso no la lleva a donde están, así que el botón sí: es el único pendiente que no se
    * resuelve adentro del proceso.

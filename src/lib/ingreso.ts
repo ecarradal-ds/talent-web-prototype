@@ -16,8 +16,6 @@ export interface Ingreso {
   emergencia?: Emergencia
   cuenta?: Cuenta
   talla?: string
-  /** Las partes del contrato que ya leyó, por índice. */
-  contrato: number[]
   /** Los videos que ya vio, por id. */
   vistos: string[]
 }
@@ -31,7 +29,7 @@ export const PERSONA = 'perfil'
 
 const CLAVE = 'chamba-ingreso'
 const VACIO: Record<string, Ingreso> = {}
-const SIN_NADA: Ingreso = { contrato: [], vistos: [] }
+const SIN_NADA: Ingreso = { vistos: [] }
 const oyentes = new Set<() => void>()
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
 
@@ -69,7 +67,6 @@ export const datosIngreso = (m: Record<string, Ingreso>, proceso: string): Ingre
     emergencia: i?.emergencia ?? suyo?.emergencia,
     cuenta: i?.cuenta ?? suyo?.cuenta,
     talla: i?.talla ?? suyo?.talla,
-    contrato: i?.contrato ?? [],
     vistos: i?.vistos ?? [],
   }
 }
@@ -126,7 +123,7 @@ export function queFaltaParaEntrar(
       listo: i.vistos.length === videos.length,
     },*/
   ]
-  // Los esenciales ya se pidieron en la etapa Documentos: aquí solo van los extras del puesto, si los hay.
+  // La constancia ya se pidió en la etapa Documentos: aquí van INE, NSS, cuenta y los extras del puesto.
   return documentos.total === 0 ? lista.filter(p => p.id !== 'documentos') : lista
 }
 

@@ -38,7 +38,7 @@ export function TuPrimerDia({ c }: { c: Proceso }) {
           <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
             {faltan === 0
               ? 'Ya no tienes que llenar nada en la sede: lo que dejaste listo ya lo tenemos.'
-              : 'Tus documentos, tus datos, tu contrato y tu inducción. Déjalo listo desde aquí.'}
+              : 'Tus documentos y tus datos. Déjalo listo desde aquí; tu contrato lo prepara RH.'}
           </p>
         </div>
       </div>

@@ -42,7 +42,7 @@ export const correoValido = (correo: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.
 export const MAX_VOZ_SEGUNDOS = 300
 
 /** Los papeles que piden casi todos los puestos. Subirlos antes le ahorra tiempo después. */
-export const DOCUMENTOS_BASE = ['ine', 'curp', 'nss', 'csf']
+export const DOCUMENTOS_BASE = ['ine', 'nss', 'csf']
 
 const VACIO: Perfil = { telefono: '', dias: [], turnos: [], oficios: [] }
 

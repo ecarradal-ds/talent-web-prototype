@@ -1,7 +1,7 @@
 'use client'
 
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowRightLeft, Briefcase, CalendarCheck, Check, Clock, MapPin, PartyPopper, XCircle } from 'lucide-react'
+import { ArrowRightLeft, Briefcase, Check, Clock, MapPin, PartyPopper, PenLine, XCircle } from 'lucide-react'
 import { Alert, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { TituloPantalla } from '@/components/proto/TituloPantalla'
@@ -144,31 +144,14 @@ export default function ProcesoPage() {
             <TuOferta oferta={oferta} id={c.id} />
           ) : firma ? (
             <>
-            <Card padding="md" className="mt-4 flex flex-col gap-3">
-              <div className="flex items-start gap-3">
-                <CalendarCheck className="mt-0.5 w-5 h-5 shrink-0 text-amber-500 dark:text-amber-400" aria-hidden="true" />
-                <div className="min-w-0">
-                  <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Firma de tu contrato
-                  </p>
-                  <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
-                    Ya revisamos tus documentos y quedaron. Falta firmar, y eso sí es en persona.
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-amber-50 px-3 py-2 dark:bg-amber-500/10">
-                <p className="text-base font-semibold text-amber-900 dark:text-amber-100">
-                  {fecha(firma.fecha)} a las {firma.hora}
-                </p>
-                <p className="mt-0.5 text-base text-amber-900 dark:text-amber-100">
-                  {firma.sede} · {firma.direccion}
+            <Card padding="md" className="mt-4 flex items-start gap-3">
+              <PenLine className="mt-0.5 w-5 h-5 shrink-0 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-slate-900 dark:text-slate-100">Esperando firma</p>
+                <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
+                  Ya revisamos tus documentos y quedaron. RH prepara tu contrato y te avisa cuándo pasar a firmarlo.
                 </p>
               </div>
-
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Lleva tu INE original. Si ese día no puedes, avísanos por WhatsApp y lo movemos.
-              </p>
             </Card>
             {/* Firmar no es lo único que falta: lo del ingreso sigue abierto hasta entrar. */}
             <TuPrimerDia c={c} />

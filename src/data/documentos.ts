@@ -10,7 +10,7 @@ export const comoConseguirlo: Record<string, string> = {
   'cert-montacargas': 'Te lo da el curso de operador de montacargas. Si no lo tienes, avísale a RH.',
   ine: 'Tu credencial para votar, de los dos lados y que se lea.',
   curp: 'La hoja de tu CURP. Se baja gratis de la página del gobierno.',
-  csf: 'Tu constancia de situación fiscal. Se baja del SAT con tu RFC y contraseña.',
+  csf: 'Tu constancia de situación fiscal certificada. Se baja del SAT con tu RFC y contraseña.',
   nss: 'Tu número de seguridad social. Se baja de la página del IMSS.',
   domicilio: 'Un recibo de luz, agua o teléfono de los últimos tres meses.',
   cuenta: 'La carátula de tu estado de cuenta, donde se vea tu CLABE.',
@@ -26,15 +26,15 @@ export const paraQue: Record<string, string> = {
   csf: 'Es para tu alta ante el SAT.',
 }
 
-/** Los cuatro que RH pide en la etapa Documentos, a todos: INE, CURP, NSS y constancia fiscal. Los del puesto vienen con el ingreso. */
+/** Lo único que RH pide en la etapa Documentos para pasar a entrevista: la Constancia de Situación Fiscal certificada («Documento de verificación»). INE, NSS y cuenta se piden al aceptar la oferta. */
 export function documentosEsenciales(): TipoDocumento[] {
-  return ['ine', 'curp', 'nss', 'csf']
+  return ['csf']
     .map(id => tiposDocumento.find(t => t.id === id))
     .filter((t): t is TipoDocumento => Boolean(t))
 }
 
-/** Los que se piden a todo ingreso, sin importar el puesto (los mismos que la web llama «Documentos para el ingreso»). */
-export const IDS_INGRESO = ['domicilio', 'cuenta']
+/** Los que se piden a todo ingreso al aceptar la oferta (INE, NSS y cuenta bancaria; con la constancia son los 4 obligatorios). */
+export const IDS_INGRESO = ['ine', 'nss', 'cuenta']
 
 export const documentosDeIngreso = (): TipoDocumento[] =>
   IDS_INGRESO.map(id => tiposDocumento.find(t => t.id === id)).filter((t): t is TipoDocumento => Boolean(t))
