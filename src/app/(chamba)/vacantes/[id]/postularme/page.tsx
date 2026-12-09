@@ -4,15 +4,16 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useIdDeRuta } from '@/lib/idDeRuta'
 import { ArrowLeft, CheckCircle2, ClipboardList, MapPin, MessageCircle, Pencil, Phone, UserCheck, Wallet } from 'lucide-react'
-import { Alert, Button, Card, Dropdown, Input, Separator } from '@/components/ds'
+import { Alert, Button, Card, Dropdown, Input, Progress, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { AvisoPrivacidad } from '@/components/proto/AvisoPrivacidad'
 import { VerificarCorreo } from '@/components/proto/VerificarCorreo'
 import { MiExperiencia, type Experiencia } from '@/components/proto/MiExperiencia'
+import { Toques } from '@/components/proto/MisDatos'
 import { useUsuario } from '@/context/UsuarioContext'
 import { formatoTelefono, identificar, soloDigitos } from '@/data/usuario'
 import { guardarSolicitud, ponerCorreoASolicitudes } from '@/lib/solicitudes'
-import { guardarPerfil, usePerfil } from '@/lib/perfil'
+import { guardarPerfil, TURNOS, usePerfil } from '@/lib/perfil'
 import { useProcesoDeVacante } from '@/lib/misProcesos'
 import { comoEsElProceso } from '@/data/procesos'
 import { formatoMoneda } from '@/data/personas'
@@ -39,6 +40,9 @@ export default function PostularmePage() {
   const v = vacantes.find(x => x.puesto.id === id)
 
   const [paso, setPaso] = useState<Paso>('datos')
+  // El formulario va en dos pantallas: 1) a qué y qué sabe hacer; 2) sus datos y el sueldo. Una barra de avance las une.
+  const [fase, setFase] = useState<1 | 2>(1)
+  const [turnosElegidos, setTurnos] = useState<string[] | null>(null)
 
   // A quien ya entró lo conocemos: sus datos vienen puestos y solo los revisa. Se derivan en
   // vez de inicializarse porque la sesión llega después de hidratar.
@@ -63,6 +67,7 @@ export default function PostularmePage() {
   const correoValidado = perfil.correoValidado ? perfil.correo : undefined
   const escolaridad = escolaridadEscrita ?? perfil.escolaridad ?? ''
   const experiencia = experienciaEscrita ?? { segundos: perfil.notaVoz, archivo: perfil.cv }
+  const turnos = turnosElegidos ?? perfil.turnos
 
   if (!v) {
     return (
@@ -112,6 +117,7 @@ export default function PostularmePage() {
       guardarPerfil({
         telefono: digitos,
         escolaridad: escolaridad || undefined,
+        turnos,
         notaVoz: experiencia.segundos,
         cv: experiencia.archivo,
       })
@@ -316,6 +322,14 @@ export default function PostularmePage() {
       <Encabezado titulo="Postularme" volver={volver} />
 
       <main className="flex-1 overflow-y-auto px-4 pt-5 pb-24">
+        {/* Barra de avance: dos pantallas, una sola solicitud. */}
+        <div className="mb-5" aria-label={`Paso ${fase} de 2`}>
+          <p className="mb-2 text-sm text-slate-500 dark:text-slate-400">Paso {fase} de 2</p>
+          <Progress value={fase} max={2} size="md" />
+        </div>
+
+        {fase === 1 ? (
+          <>
         {/* Dónde se está postulando: que no haya duda de a qué le va a dar confirmar. */}
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Te postulas a</h2>
         <Card padding="md" className="mt-2 flex flex-col gap-2">
@@ -355,7 +369,22 @@ export default function PostularmePage() {
           </div>
         )}
 
-        <Separator className="my-6" />
+
+        <div className="mt-6">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">¿Qué horario te gusta más?</h3>
+          <p className="mt-1 text-base text-slate-500 dark:text-slate-400">Elige uno o varios turnos.</p>
+          <div className="mt-3">
+            <Toques opciones={TURNOS} elegidas={turnos} cambiar={setTurnos} />
+          </div>
+        </div>
+          </>
+        ) : (
+          <>
+            {/* Dónde se está postulando: que no haya duda de a qué le va a dar confirmar. */}
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Te estás postulando a</h2>
+            <p className="mt-1 mb-5 text-base text-slate-700 dark:text-slate-200">
+              <span className="font-semibold">{v.puesto.nombre}</span> · {elegida.sede.nombre}, {elegida.sede.municipio}
+            </p>
 
         {/* CA-1: con cuenta no se llena nada; el formulario solo sale si lo pide. */}
         {sesion && !editando ? (
@@ -521,16 +550,31 @@ export default function PostularmePage() {
         </div>
         </>
         )}
+          </>
+        )}
       </main>
 
       {/* Cancelar y continuar, siempre a la vista arriba del menú. */}
       <div className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] flex shrink-0 gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
-        <Button variant="ghost" size="lg" className="shrink-0" onClick={() => router.push(volver)}>
-          Cancelar
-        </Button>
-        <Button size="lg" fullWidth disabled={!listoParaSeguir} onClick={continuar}>
-          {sesion && sesion.telefono === digitos ? 'Aplicar con mi perfil' : 'Continuar'}
-        </Button>
+        {fase === 1 ? (
+          <>
+            <Button variant="ghost" size="lg" className="shrink-0" onClick={() => router.push(volver)}>
+              Cancelar
+            </Button>
+            <Button size="lg" fullWidth onClick={() => { setFase(2); document.querySelector('main')?.scrollTo({ top: 0 }) }}>
+              Continuar
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" size="lg" className="shrink-0" onClick={() => setFase(1)}>
+              Atrás
+            </Button>
+            <Button size="lg" fullWidth disabled={!listoParaSeguir} onClick={continuar}>
+              {sesion && sesion.telefono === digitos ? 'Aplicar con mi perfil' : 'Continuar'}
+            </Button>
+          </>
+        )}
       </div>
     </>
   )

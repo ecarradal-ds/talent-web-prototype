@@ -21,7 +21,7 @@ import { puestos } from '@/data/personas'
 import { cn } from '@/lib/utils'
 
 /** El perfil se arma a toques: cada chip es un dato más, sin teclado de por medio. */
-function Toques({
+export function Toques({
   opciones, elegidas, cambiar,
 }: { opciones: string[]; elegidas: string[]; cambiar: (nuevas: string[]) => void }) {
   return (
