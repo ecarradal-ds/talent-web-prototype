@@ -35,7 +35,7 @@ npm run dev                  # http://localhost:3001
 
 **Publicar (Vercel):** un proyecto con `MONGODB_URI` (el Mongo de Memo) en sus variables.
 
-En todas las pantallas hay un botón **«Comentar»** que abre el formulario de retro de la prueba
+En todas las pantallas hay un botón **«Feedback»** (verde lima, abajo a la derecha) que abre el formulario de retro de la prueba
 con RH (el mismo de People), con la pantalla y la liga ya escritas.
 
 Las reglas del prototipo (menú, datos, design system y UX) están en [PROTOTIPO.md](PROTOTIPO.md).

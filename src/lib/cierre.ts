@@ -189,6 +189,11 @@ export function useCierres(procesos: Proceso[]) {
     const deRH = rechazoDe(p)
     if (deRH) return deRH
 
+    // Si fue la persona quien dijo que no podía, eso es lo que se le muestra, aunque People ya cerró
+    // su proceso (al cerrarlo lo marca como rechazado y si no, aquí parecería que no la eligieron).
+    const suRespuesta = respuestaDe(respuestas, p.id)
+    if (suRespuesta?.valor === 'no-puedo') return finPorNoAceptar(suRespuesta)
+
     // Si RH lo rechazó en la web: se le agradece y se le abre la puerta, sin decirle el porqué interno.
     // A quien no se quiere de vuelta (no recontratable o lista negra) solo se le agradece: sin sugerencias.
     if (procesoWeb(p)?.vetado) {
@@ -219,9 +224,6 @@ export function useCierres(procesos: Proceso[]) {
         sugerencia: 'Tu perfil se queda con nosotros. Puedes postularte a otra vacante cuando quieras.',
       }
     }
-
-    const respuesta = respuestaDe(respuestas, p.id)
-    if (respuesta?.valor === 'no-puedo') return finPorNoAceptar(respuesta)
 
     if (!ganada || ganada.id === p.id) return undefined
 

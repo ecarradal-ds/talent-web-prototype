@@ -640,16 +640,16 @@ npx tsc --noEmit     # sin errores
 npm run lint
 ```
 
-## Comentar (retro de la prueba con RH)
+## Feedback (retro de la prueba con RH)
 
-En todas las pantallas hay un botón **«Comentar»** (`src/components/proto/BotonRetro.tsx`,
+En todas las pantallas hay un botón **«Feedback»** (verde lima, abajo a la derecha) (`src/components/proto/BotonRetro.tsx`,
 copiado del de People) que abre el formulario de Google de la retro en una ventana a un lado,
 con la pantalla y la liga ya escritas (`src/components/proto/retro.ts`, el mismo formulario y
-los mismos `entry` que People). No lleva nombre: quien entra a Chamba no es del equipo. El
-toda ruta va a la opción **«Chamba (app del candidato)»** del formulario (`PANTALLA_CHAMBA`);
+los mismos `entry` que People). No lleva nombre: quien entra a Chamba no es del equipo. Toda
+ruta va a la opción **«Chamba (app del candidato)»** del formulario (`PANTALLA_CHAMBA`);
 la liga dice la ruta exacta.
 
-En la web va abajo a la izquierda, dentro del menú, arriba de la cuenta (con el menú en iconos,
-solo el ícono). En el teléfono es solo el ícono, a la izquierda, y se acomoda arriba de lo que
-esté pegado abajo: las pestañas y la barra de acción de la pantalla, marcadas con `data-pie`.
+Es verde lima a propósito, para que se note que es del prototipo y no de la app. En la web va en
+la esquina inferior derecha; en el teléfono, a la derecha y arriba de lo que esté pegado abajo:
+las pestañas y la barra de acción de la pantalla, marcadas con `data-pie`.
 Dentro de un iframe (Chamba en el modal de RH) no sale.

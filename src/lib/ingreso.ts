@@ -60,9 +60,10 @@ function leer(): Record<string, Ingreso> {
   return cache.valor
 }
 
-export const datosIngreso = (m: Record<string, Ingreso>, proceso: string): Ingreso => {
+/** `persona`: el perfil de quién se toma lo adelantado (`perfil:<tel>`). Por omisión, quien usa este teléfono. */
+export const datosIngreso = (m: Record<string, Ingreso>, proceso: string, persona = PERSONA()): Ingreso => {
   const i = m[proceso]
-  const suyo = proceso.startsWith('perfil') ? undefined : m[PERSONA()]
+  const suyo = proceso.startsWith('perfil') ? undefined : m[persona]
   if (!i && !suyo) return SIN_NADA
   return {
     // Lo que adelantó en su perfil vale, y lo que puso en este proceso manda sobre eso.

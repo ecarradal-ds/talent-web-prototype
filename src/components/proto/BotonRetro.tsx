@@ -4,7 +4,6 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { MessageSquarePlus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useMenuEnIconos } from '@/lib/vista'
 import { ligaRetro } from './retro'
 
 const sinSuscripcion = () => () => {}
@@ -14,20 +13,19 @@ const ANCHO = 520
 const AIRE = 12
 
 /**
- * Botón flotante «Comentar» para la prueba con RH (copiado del de People): abre el formulario de
+ * Botón flotante «Feedback» para la prueba con RH (copiado del de People): abre el formulario de
  * retro en una ventana a un lado, con la pantalla y la liga ya escritas. No va en un iframe porque
  * el formulario pide iniciar sesión con Google, y dentro de un iframe Google no lo deja.
  *
- * - **Web (`lg`)**: abajo a la izquierda, dentro del menú de lado, arriba de la cuenta. Así no tapa
- *   las barras de acción del contenido. Con el menú en iconos, solo el ícono.
- * - **Celular**: solo el ícono, a la izquierda, siempre arriba de lo que esté pegado abajo (las
- *   pestañas y la barra de acción de la pantalla, marcadas con `data-pie`).
+ * Verde lima y abajo a la derecha, igual que en People, para que se note que es del prototipo.
+ * - **Web (`lg`)**: esquina inferior derecha.
+ * - **Celular**: a la derecha, siempre arriba de lo que esté pegado abajo (las pestañas y la barra
+ *   de acción de la pantalla, marcadas con `data-pie`).
  *
  * No aparece dentro de un iframe (Chamba dentro del modal de RH) para no duplicarse.
  */
 export function BotonRetro() {
   const ruta = usePathname()
-  const iconos = useMenuEnIconos()
   const boton = useRef<HTMLButtonElement>(null)
   const enIframe = useSyncExternalStore(sinSuscripcion, () => window.self !== window.top, () => true)
 
@@ -48,7 +46,9 @@ export function BotonRetro() {
           .filter(r => r.height > 0)
           .sort((x, y) => y.bottom - x.bottom)
           .reduce((t, r) => (r.bottom >= t - 4 ? Math.min(t, r.top) : t), window.innerHeight)
-        el.style.bottom = `${Math.round(window.innerHeight - tope + AIRE)}px`
+        // Con una ventana abierta, más arriba: su botón principal va al pie.
+        const minimo = document.querySelector('[role=dialog]') ? 96 : 0
+        el.style.bottom = `${Math.max(minimo, Math.round(window.innerHeight - tope + AIRE))}px`
       })
     }
     acomodar()
@@ -80,18 +80,18 @@ export function BotonRetro() {
       ref={boton}
       type="button"
       onClick={abrir}
-      aria-label="Comentar esta pantalla"
+      aria-label="Feedback de esta pantalla"
       title="Cuéntanos qué viste en esta pantalla. Puedes subir una captura."
       className={cn(
-        'fixed bottom-20 left-3 z-[110] flex cursor-pointer items-center justify-center gap-2 rounded-full p-3 text-sm font-semibold shadow-lg transition-colors',
-        'lg:bottom-24',
-        iconos ? 'lg:left-5' : 'lg:left-4 lg:px-4',
-        'bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900',
+        // Verde lima a propósito: es del prototipo, no de la app, y tiene que notarse.
+        'fixed bottom-20 right-3 z-[110] flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold shadow-lg transition-colors',
+        'lg:bottom-4 lg:right-4 lg:[body:has([role=dialog])_&]:bottom-24',
+        'bg-lime-400 text-slate-900 ring-2 ring-slate-900/15 hover:bg-lime-300 dark:bg-lime-400 dark:text-slate-900 dark:ring-white/20 dark:hover:bg-lime-300',
+        'focus:outline-none focus-visible:ring-4 focus-visible:ring-lime-600',
       )}
     >
       <MessageSquarePlus className="h-5 w-5" aria-hidden="true" />
-      <span className={cn('hidden', !iconos && 'lg:inline')}>Comentar</span>
+      Feedback
     </button>
   )
 }

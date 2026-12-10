@@ -39,8 +39,9 @@ function armar() {
   for (const sol of solicitudes) if (!(sol.id in ing)) (ing as Record<string, unknown>)[sol.id] = {}
   const ingreso: Record<string, Record<string, boolean>> = {}
   for (const id of Object.keys(ing)) {
-    const d = datosIngreso(ing, id)
     const sol = solicitudes.find(s => s.id === id)
+    // Lo adelantado en el perfil es de la persona de ESA solicitud, no de quien usa este teléfono.
+    const d = datosIngreso(ing, id, `perfil:${sol?.telefono ?? ''}`)
     const puesto = puestos.find(x => x.id === sol?.puestoId)
     const tiene = (doc: string) => Boolean(entregas[id]?.archivos?.[doc] ?? perfilDe(id)[doc])
     ingreso[id] = {

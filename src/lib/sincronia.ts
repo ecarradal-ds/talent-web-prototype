@@ -53,11 +53,14 @@ async function subir() {
   pendientes = new Map()
   for (const k of lote.keys()) enVuelo.add(k)
   try {
+    const cuerpo = JSON.stringify({ cambios: [...lote].map(([clave, valor]) => ({ clave, valor, base: bases.get(clave) ?? null })) })
     const r = await fetch(RUTA, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ cambios: [...lote].map(([clave, valor]) => ({ clave, valor, base: bases.get(clave) ?? null })) }),
-      keepalive: true,
+      body: cuerpo,
+      // `keepalive` deja terminar el envío si se cierra la pestaña, pero el navegador lo rechaza
+      // arriba de 64 KB: solo se usa con lotes chicos.
+      keepalive: cuerpo.length < 60_000,
     })
     if (!r.ok) throw new Error(String(r.status))
     const { guardados = [] } = (await r.json()) as { guardados?: Cambio[] }

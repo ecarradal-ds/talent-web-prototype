@@ -32,7 +32,9 @@ export function useMisProcesos(sesion: Sesion | null): Proceso[] {
     .map(c => {
       // Lo que RH tiene en la web manda sobre todo lo demás: si la contrataron allá, aquí también.
       const web = procesoWeb(c)
-      const deWeb = web && !web.rechazado ? etapaDeLaWeb(web.etapa) : undefined
+      // Aunque RH lo haya cerrado, se queda en la etapa a la que llegó: su línea de tiempo no se borra
+      // (el cierre se pinta aparte).
+      const deWeb = web ? etapaDeLaWeb(web.etapa) : undefined
       const acepto = respuestaDe(respuestas, c.id)?.valor === 'acepto'
       // Si ya aceptó y la web todavía no se entera (sigue en «oferta»), manda su respuesta: es más nueva.
       if (deWeb && !(deWeb === 'oferta' && acepto)) return { ...c, etapa: deWeb }
