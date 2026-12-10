@@ -9,26 +9,37 @@ import { Encabezado } from '@/components/proto/Encabezado'
 import { PermisoUbicacion } from '@/components/proto/PermisoUbicacion'
 import { FiltroVacantes, FILTROS_INICIALES, type Filtros } from '@/components/proto/FiltroVacantes'
 import { useUbicacion } from '@/context/UbicacionContext'
-import { elegirSimulacion, useSimulacionDistancia } from '@/lib/simulacionDistancia'
+import { useUsuario } from '@/context/UsuarioContext'
+import { useProcesosPorVacante, type MiProcesoAqui } from '@/lib/misProcesos'
 import { descripcionDe, sueldoDicho } from '@/data/descripciones'
 import { usePuente, vacantesDe } from '@/lib/puente'
-import { enElRadio, kmA, minutosA, porSucursal, nivelKm, textoMinutos, vacantes, type Vacante } from '@/data/vacantes'
+import { kmDe, minutosDe, porSucursal, textoMinutos, vacantes, type Vacante } from '@/data/vacantes'
 import { tipoDe, tiposDisponibles, turnoDe, turnosDisponibles } from '@/data/filtros'
 
 /** Cuántas vacantes caben en una pantalla antes de que valga la pena partirla en páginas. */
 const PORPAGINA = 10
 
 /** Renglón de vacante: lo justo para decidir si entras, y el renglón completo abre el detalle. */
-function TarjetaVacante({ v, minutos, km }: { v: Vacante; minutos?: number; km?: number }) {
+function TarjetaVacante({ v, minutos, km, aqui }: { v: Vacante; minutos?: number; km?: number; aqui?: MiProcesoAqui }) {
+  // Si ya se postuló, la tarjeta lo lleva a su proceso: ahí sigue en qué va (y desde ahí ve la vacante).
   return (
-    <Link href={`/vacantes/${v.puesto.id}`} className="cursor-pointer">
+    <Link href={aqui ? `/mis-procesos/${aqui.proceso.id}` : `/vacantes/${v.puesto.id}`} className="cursor-pointer">
       <Card padding="md" hoverable className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">
               {v.puesto.nombre}
             </p>
-            {minutos !== undefined && (
+            {/* Si ya se postuló, eso importa más que la distancia: no se postula dos veces. */}
+            {aqui ? (
+              <Badge
+                size="sm"
+                variant={aqui.cerrado ? 'default' : 'info'}
+                className="shrink-0 whitespace-nowrap"
+              >
+                {aqui.proceso.etapa === 'contratado' ? 'Ya quedaste' : 'Ya te postulaste'}
+              </Badge>
+            ) : minutos !== undefined && (
               <Badge
                 size="sm"
                 variant={minutos <= 30 ? 'success' : minutos <= 90 ? 'warning' : 'default'}
@@ -63,6 +74,12 @@ function TarjetaVacante({ v, minutos, km }: { v: Vacante; minutos?: number; km?:
             </span>
           </p>
 
+          {aqui && (
+            <p className="mt-2 text-sm font-medium text-blue-600 dark:text-blue-400">
+              {aqui.cerrado ? 'Ese proceso se cerró · Ver mi proceso' : 'Ver mi proceso'}
+            </p>
+          )}
+
           {/* Si Plazas no enseña el sueldo, la tarjeta no dice nada: eso se explica adentro. */}
           {v.sueldoVisible && (
             <p className="mt-2 text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -89,7 +106,8 @@ function Vacantes() {
   // Lo que escribió en la barra de arriba llega por la URL; de ahí en adelante es de aquí.
   const parametros = useSearchParams()
   const { ubicacion, permiso, preguntar, rechazar } = useUbicacion()
-  const simulacion = useSimulacionDistancia()
+  const { sesion } = useUsuario()
+  const postulado = useProcesosPorVacante(sesion)
   const [busqueda, setBusqueda] = useState(parametros.get('buscar') ?? '')
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES)
   const [pagina, setPagina] = useState(1)
@@ -98,11 +116,11 @@ function Vacantes() {
   // Sin ubicación, «cerca de mí» no significa nada: se cae a lo más nuevo.
   const orden = !ubicacion && filtros.orden === 'cerca' ? 'recientes' : filtros.orden
   // La ubicación no restringe: toda vacante publicada se ve; la ubicación solo ordena y pone la distancia.
-  const alAlcance = useMemo(() => enElRadio(vacantesDe(versionPuente), ubicacion), [ubicacion, versionPuente])
+  const alAlcance = useMemo(() => vacantesDe(versionPuente), [versionPuente])
 
   // Las sucursales de cerca, de la más cerca a la más lejos: así se ofrecen en el filtro.
   const sucursales = useMemo(
-    () => (ubicacion ? porSucursal(alAlcance, ubicacion).map(g => g.sede.municipio) : []),
+    () => (ubicacion ? porSucursal(alAlcance).map(g => g.sede.municipio) : []),
     [alAlcance, ubicacion],
   )
   const zonas = ubicacion ? sucursales : [...new Set(vacantesDe(versionPuente).map(v => v.sede.municipio))].sort()
@@ -111,7 +129,6 @@ function Vacantes() {
   const lista = useMemo(() => {
     const texto = normaliza(busqueda.trim())
 
-    void simulacion; void versionPuente // distancias y vacantes de la web
     const encontradas = alAlcance
       .filter(v => !texto || [v.puesto.nombre, v.sede.municipio, v.sede.estado, v.horario]
         .some(campo => normaliza(campo).includes(texto)))
@@ -120,9 +137,9 @@ function Vacantes() {
       .filter(v => lugar === 'todos' || v.sede.municipio === lugar)
       .map(v => ({
         v,
-        // Solo medimos distancias si nos dejó saber dónde está.
-        min: ubicacion ? minutosA(v.sede, ubicacion) : undefined,
-        km: ubicacion ? kmA(v.sede, ubicacion) : undefined,
+        // La distancia solo se enseña si nos dejó saber dónde está (en el prototipo, sale del id).
+        min: ubicacion ? minutosDe(v.puesto.id) : undefined,
+        km: ubicacion ? kmDe(v.puesto.id) : undefined,
       }))
 
     return [...encontradas].sort((a, b) => {
@@ -132,7 +149,7 @@ function Vacantes() {
         default: return b.v.publicada.localeCompare(a.v.publicada)
       }
     })
-  }, [busqueda, ubicacion, alAlcance, filtros.turno, filtros.tipo, lugar, orden, simulacion, versionPuente])
+  }, [busqueda, ubicacion, alAlcance, filtros.turno, filtros.tipo, lugar, orden])
 
   /**
    * Con ubicación, la lista va por sucursal: primero la que te queda más cerca con todas sus
@@ -140,10 +157,9 @@ function Vacantes() {
    * a cuál te alcanza a llegar diario.
    */
   const grupos = useMemo(() => {
-    if (!ubicacion) return null
-    void simulacion
-    return porSucursal(lista.map(x => x.v), ubicacion)
-  }, [lista, ubicacion, simulacion])
+    if (!ubicacion || orden !== 'cerca') return null
+    return porSucursal(lista.map(x => x.v))
+  }, [lista, ubicacion, orden])
 
   // Agrupado por sucursal no se pagina: partir una sucursal a la mitad confunde más de lo que ayuda.
   const paginas = grupos ? 1 : Math.max(1, Math.ceil(lista.length / PORPAGINA))
@@ -261,16 +277,6 @@ function Vacantes() {
           )}
         </p>
 
-        {/* Solo para el demo: fija qué tan lejos queda todo, y esa distancia es la que llega a RH al postularse. */}
-        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Simular distancia">
-          <span className="text-xs text-slate-500 dark:text-slate-400">Simular distancia:</span>
-          {(['real', 'cerca', 'medio', 'lejano'] as const).map(o => (
-            <Button key={o} size="xs" variant={simulacion === o ? 'primary' : 'outline'} aria-pressed={simulacion === o} onClick={() => elegirSimulacion(o)}>
-              {o === 'real' ? 'Real' : o[0].toUpperCase() + o.slice(1)}
-            </Button>
-          ))}
-        </div>
-
         {lista.length === 0 ? (
           <p className="mt-10 text-center text-base text-slate-500 dark:text-slate-400">
             No hay empleos con lo que elegiste. Quita algún filtro o busca otra cosa.
@@ -287,17 +293,13 @@ function Vacantes() {
                         <MapPin className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
                         {g.sede.municipio}
                       </span>
-                      <Badge size="sm" variant={nivelKm(g.km).variante}>{nivelKm(g.km).texto}</Badge>
                       <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
-                        {Math.round(g.km)} km · {textoMinutos(g.minutos)} ·{' '}
                         {g.vacantes.length} {g.vacantes.length === 1 ? 'empleo' : 'empleos'}
                       </span>
                     </h2>
                     <div className="mt-2 flex flex-col gap-3">
                       {g.vacantes.map(v => (
-                        // La distancia ya la dice el encabezado de la sucursal: en cada
-                        // tarjeta sería la misma línea repetida.
-                        <TarjetaVacante key={v.puesto.id} v={v} />
+                        <TarjetaVacante key={v.puesto.id} v={v} minutos={minutosDe(v.puesto.id)} km={kmDe(v.puesto.id)} aqui={postulado.get(v.puesto.id)} />
                       ))}
                     </div>
                   </section>
@@ -306,7 +308,7 @@ function Vacantes() {
             ) : (
               <div className="mt-3 flex flex-col gap-3">
                 {visibles.map(({ v, min, km }) => (
-                  <TarjetaVacante key={v.puesto.id} v={v} minutos={min} km={km} />
+                  <TarjetaVacante key={v.puesto.id} v={v} minutos={min} km={km} aqui={postulado.get(v.puesto.id)} />
                 ))}
               </div>
             )}

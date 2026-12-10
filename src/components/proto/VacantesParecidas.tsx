@@ -6,7 +6,7 @@ import { Card } from '@/components/ds'
 import { useUbicacion } from '@/context/UbicacionContext'
 import { tipoDe, tipoDeNombre } from '@/data/filtros'
 import { sueldoDicho } from '@/data/descripciones'
-import { enElRadio, kmA, vacantes } from '@/data/vacantes'
+import { kmDe, vacantes } from '@/data/vacantes'
 import { puestos } from '@/data/personas'
 
 /**
@@ -23,12 +23,12 @@ export function VacantesParecidas({
   const tipo = puesto ? tipoDeNombre(puesto.nombre, puesto.vertical === 'corporativo') : undefined
   const fuera = new Set([puestoId, ...excluir])
 
-  const candidatas = enElRadio(vacantes, ubicacion).filter(v => !fuera.has(v.puesto.id))
+  const candidatas = vacantes.filter(v => !fuera.has(v.puesto.id))
   // Del mismo tipo de trabajo; si no hay ninguna abierta, lo que haya cerca.
   const delMismoTipo = tipo ? candidatas.filter(v => tipoDe(v) === tipo) : []
   const mismoTipo = delMismoTipo.length > 0
   const lista = (mismoTipo ? delMismoTipo : candidatas)
-    .map(v => ({ v, km: ubicacion ? kmA(v.sede, ubicacion) : undefined }))
+    .map(v => ({ v, km: ubicacion ? kmDe(v.puesto.id) : undefined }))
     .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
     .slice(0, cuantas)
 

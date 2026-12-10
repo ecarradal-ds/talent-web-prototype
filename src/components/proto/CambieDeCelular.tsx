@@ -29,7 +29,7 @@ export function CambieDeCelular() {
 
           <ol className="mt-4 flex flex-col gap-3">
             {[
-              'Escríbenos por el mismo WhatsApp donde te contactamos, o dile a tu reclutador en la sede.',
+              'Dile a tu reclutador en la sede.',
               'Te pedimos un dato para confirmar que eres tú: tu nombre completo y tu CURP.',
               'Movemos tu cuenta a tu número nuevo, con todo lo que llevas.',
             ].map((paso, i) => (

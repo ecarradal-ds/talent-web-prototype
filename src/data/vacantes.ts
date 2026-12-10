@@ -59,37 +59,21 @@ export const vacantes: Vacante[] = puestos
     }
   })
 
-/** Ubicación simulada del candidato (Ecatepec, Edo. Méx.) para la demo de "Usar mi ubicación". */
-export const ubicacionDemo = { lat: 19.60, lng: -99.06, nombre: 'Ecatepec, Edo. Méx.' }
-
-/** Un punto en el mapa: donde está la persona. */
-export type Punto = { lat: number; lng: number }
-
-/** Para el demo: fija qué tan lejos queda cualquier sede (cerca, medio, lejano) en vez de medirlo. */
-export type SimulacionDistancia = 'real' | 'cerca' | 'medio' | 'lejano'
-export const CLAVE_SIMULACION = 'chamba-distancia-sim'
-const KM_SIMULADOS = { cerca: 6, medio: 15, lejano: 32 } as const
-export function leerSimulacion(): SimulacionDistancia {
-  try {
-    const v = typeof window !== 'undefined' ? localStorage.getItem(CLAVE_SIMULACION) : null
-    return v === 'cerca' || v === 'medio' || v === 'lejano' ? v : 'real'
-  } catch { return 'real' }
+/**
+ * Qué tan lejos queda la vacante, en km (de 1.2 a 18). Es del prototipo: no medimos nada, sale
+ * de su id, así que cada vacante tiene siempre la misma distancia (no brinca al recargar) y la
+ * lista se ve variada. Es la que se enseña, la que ordena «Más cerca» y la que llega a RH.
+ */
+export function kmDe(puestoId: string) {
+  let h = 2166136261
+  for (let i = 0; i < puestoId.length; i++) h = Math.imul(h ^ puestoId.charCodeAt(i), 16777619)
+  const r = (h >>> 0) / 4294967295
+  return Math.round((1.2 + r * (18 - 1.2)) * 10) / 10
 }
 
-/** Kilómetros en línea recta hasta la sede. Agregado en Chamba, para el radio de búsqueda. */
-export function kmA(sede: Sede, origen: Punto = ubicacionDemo) {
-  const sim = leerSimulacion()
-  if (sim !== 'real') return KM_SIMULADOS[sim]
-  const rad = Math.PI / 180
-  const dLat = (sede.lat - origen.lat) * rad
-  const dLng = (sede.lng - origen.lng) * rad
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(origen.lat * rad) * Math.cos(sede.lat * rad) * Math.sin(dLng / 2) ** 2
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-/** Minutos aproximados en transporte público (simulado: ~2.2 min por km en línea recta). */
-export function minutosA(sede: Sede, origen: Punto = ubicacionDemo) {
-  return Math.max(5, Math.round(kmA(sede, origen) * 2.2))
+/** Minutos aproximados en transporte público (~2.2 min por km). */
+export function minutosDe(puestoId: string) {
+  return Math.max(5, Math.round(kmDe(puestoId) * 2.2))
 }
 
 /** Qué tan cerca queda: hasta 10 km es cerca, hasta 20 medio y más de 20 lejano. Es lo que ve RH en la web. */
@@ -106,40 +90,25 @@ export function textoMinutos(min: number) {
 /** dd/mm/aaaa a partir de aaaa-mm-dd. */
 export const fecha = (iso: string) => iso.split('-').reverse().join('/')
 
-/**
- * Hasta dónde se busca chamba: 20 km a la redonda de donde vive la persona. Más lejos que
- * esto es un camión diario de hora y media, así que ni se enseña ni se puede pedir.
- */
-export const RADIO_KM = 20
-
-/** Ya no se recorta por distancia: toda vacante que RH publica en la web se ve, y la ubicación solo ordena y etiqueta. */
-export function enElRadio(lista: Vacante[], _origen?: Punto) {
-  void _origen
-  return lista
-}
-
 export interface Sucursal {
   sede: Sede
+  /** La vacante más cercana de esa sucursal: es la que la pone primero o después. */
   km: number
-  minutos: number
   vacantes: Vacante[]
 }
 
 /**
- * Las vacantes agrupadas por sucursal, de la más cerca a la más lejos: primero lo que tiene
- * Azcapotzalco si es la que te queda a un camión, y hasta abajo la que está a 18 km.
+ * Las vacantes agrupadas por sucursal, de la más cerca a la más lejos (por su vacante más
+ * cercana); dentro de cada una, también de la más cerca a la más lejos.
  */
-export function porSucursal(lista: Vacante[], origen: Punto): Sucursal[] {
+export function porSucursal(lista: Vacante[]): Sucursal[] {
   const grupos = new Map<string, Sucursal>()
   for (const v of lista) {
+    const km = kmDe(v.puesto.id)
     const ya = grupos.get(v.sede.id)
-    if (ya) { ya.vacantes.push(v); continue }
-    grupos.set(v.sede.id, {
-      sede: v.sede,
-      km: kmA(v.sede, origen),
-      minutos: minutosA(v.sede, origen),
-      vacantes: [v],
-    })
+    if (ya) { ya.vacantes.push(v); ya.km = Math.min(ya.km, km); continue }
+    grupos.set(v.sede.id, { sede: v.sede, km, vacantes: [v] })
   }
+  for (const g of grupos.values()) g.vacantes.sort((a, b) => kmDe(a.puesto.id) - kmDe(b.puesto.id))
   return [...grupos.values()].sort((a, b) => a.km - b.km)
 }

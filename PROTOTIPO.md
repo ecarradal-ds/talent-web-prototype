@@ -73,24 +73,22 @@ la pantalla lo dice con todas sus letras.
 |---|---|---|
 | `/entrar` | Entrar con el celular: código por WhatsApp y, si es alguien nuevo, su nombre | Los dos |
 | `/vacantes` | Buscador, cuántas vacantes hay y la lista con sueldo y horario | Los dos |
-| `/vacantes/[id]` | La vacante: sueldo, horario, escucharla, descripción, qué vas a hacer, qué necesitas, qué te ofrecemos, cómo es el proceso y «Me interesa» | Los dos |
-| `/vacantes/[id]/postularme` | La solicitud: a qué te postulas, tus datos, permiso de WhatsApp, CV o nota de voz, cancelar o confirmar | Los dos |
+| `/vacantes/[id]` | La vacante: sueldo, horario, escucharla, descripción, qué vas a hacer, experiencia y habilidades, qué necesitas, qué te ofrecemos, cómo es el proceso y «Me interesa» | Los dos |
+| `/vacantes/[id]/postularme` | La solicitud: a qué te postulas, tu experiencia en cada habilidad que pide, tus datos, CV o nota de voz, cancelar o confirmar | Los dos |
 | `/mis-procesos` | Cada postulación, en qué va y cuándo empezó | Empleado |
 | `/mis-procesos/[id]` | El proceso: qué sigue o por qué no siguió, y cada etapa con su fecha | Con cuenta |
 | `/mis-procesos/[id]/documentos` | Los papeles del alta, uno por uno, con su avance | Con cuenta |
 | `/mis-procesos/[id]/ingreso` | Tu primer día: lo que falta para entrar, con su avance | Con cuenta |
 | `/mis-procesos/[id]/contrato` | El contrato por partes, y dónde se firma | Con cuenta |
 | `/mis-procesos/[id]/induccion` | Los tres videos de la inducción | Con cuenta |
-| `/mi-perfil` | Lo que cuentas de ti, tus datos y tus avisos | Con cuenta |
+| `/mi-perfil` | Lo que cuentas de ti y tus datos | Con cuenta |
 | `/mi-perfil/datos` | Lo que contaste y tus documentos, para revisar o cambiar | Con cuenta |
-| `/ayuda` | Las dudas que más llegan, y el WhatsApp de quien recluta | Los dos |
+| `/ayuda` | Las dudas que más llegan | Los dos |
 
-Arriba de la lista va una sola línea con cuántos empleos hay («13 empleos»), y con
-ubicación, hasta dónde se está buscando («8 empleos a 20 km o menos de ti»). Con ubicación
-la lista va **por sucursal**, de la más cerca a la más lejos: Naucalpan a 3 km con su
-vacante, luego Azcapotzalco a 4 km con las suyas, y así. Cada encabezado dice el municipio,
-los kilómetros, los minutos y cuántos empleos tiene; dentro ya no se repite la distancia.
-Agrupado no se pagina: partir una sucursal a la mitad confunde más de lo que ayuda. Sin
+Arriba de la lista va una sola línea con cuántos empleos hay («13 empleos»). Con ubicación y
+ordenada por «Lo más cerca de mí», la lista va **por sucursal**, de la más cerca a la más
+lejos; cada encabezado dice el municipio y cuántos empleos tiene, y cada tarjeta su distancia
+y sus minutos. Agrupado no se pagina: partir una sucursal a la mitad confunde más de lo que ayuda. Sin
 ubicación es una lista sola, de diez en diez, con páginas abajo que se reinician al cambiar
 la búsqueda. El catálogo trae 13 vacantes abiertas; en `src/data/personas.ts` están marcadas
 con un comentario.
@@ -102,7 +100,7 @@ abre un panel con tres grupos; la lista se actualiza al elegir, sin botón de «
 | Grupo | Opciones |
 |---|---|
 | Ordenar por | Lo más cerca de mí (solo con ubicación), lo más nuevo, mejor sueldo, más lugares disponibles |
-| Sucursal | Todas las de cerca · 20 km, o una sucursal de las que caen dentro del radio, de la más cerca a la más lejos |
+| Sucursal | Todas, o una sucursal, de la más cerca a la más lejos |
 | Turno | Cualquiera, Mañana, Tarde, Noche o Fin de semana |
 | Tipo de trabajo | Cualquiera, Reparto, Almacén, Supervisión, Oficina o Limpieza |
 
@@ -115,14 +113,11 @@ el grupo de sucursales enseña toda la ciudad. «Lo más nuevo» usa `publicada`
 La primera vez que alguien entra a vacantes, un diálogo le pregunta si puede usar su
 ubicación (`src/components/proto/PermisoUbicacion.tsx`):
 
-- **Acepta**: se usa la ubicación de prueba de `src/data/usuario.ts`, **San Joaquín, Lago
-  Onega**. La lista se recorta a un radio de **20 km** (`RADIO_KM` y `enElRadio` en
-  `src/data/vacantes.ts`) y el conteo lo dice: «8 empleos a 20 km o menos de ti». Fuera de
-  ese radio no hay nada que ver ni que pedir: no se puede filtrar más lejos, el filtro solo
-  ofrece las sucursales de dentro, y las columnas de «Otros empleos» y «Otras vacantes para
-  ti» también se quedan dentro. Más lejos es un camión diario de hora y media, y eso no es
-  chamba que dure. Dentro del radio las vacantes se agrupan por sucursal con `porSucursal`,
-  de la más cerca a la más lejos. Los kilómetros salen de `kmA`: línea recta, no ruta real.
+- **Acepta**: cada vacante enseña su distancia y sus minutos, y «Lo más cerca de mí» ordena por
+  ahí. **La distancia es de mentiras** (2026-12-09, se quitó el «Simular distancia» con Real /
+  Cerca / Medio / Lejano): `kmDe` en `src/data/vacantes.ts` la saca del id de la vacante, de
+  1.2 a 18 km, así que no brinca al recargar y la lista se ve variada. Es la misma que se
+  enseña en la lista, en la vacante, en «Otros empleos», y la que llega a RH al postularse.
 - **Rechaza**: ve todas las vacantes igual, sin distancias. Nada se esconde por decir que no.
   Debajo del conteo le queda un «Usar mi ubicación» por si cambia de opinión.
 
@@ -164,16 +159,22 @@ tiene que caber en el pulgar, y se cuenta al abrir la vacante.
 
 **Escuchar** es siempre una bocina, nunca un botón con su palabra, y va junto a lo que va a
 leer: en la vacante, al lado de «Descripción del empleo»; en la oferta, en la esquina de la
-tarjeta. Así el icono se entiende por dónde está. Y la acción de abajo —«Me interesa»— se pega al
-fondo de **su columna**, no de toda la pantalla: la de al lado se sigue leyendo. Para que eso
-funcione, el que corre es el contenido y no la ventana: el marco es de alto fijo, como una
-app, en los dos lados.
+tarjeta. Así el icono se entiende por dónde está.
 
-Y a un lado van **los otros empleos** abiertos, los de cerca primero
-(`src/components/proto/OtrosEmpleos.tsx`): una vacante sola es un callejón —o te interesa o
-te regresas—, y así se brinca de una a otra sin volver a la lista. La columna se arma de
-nuevo con cada vacante que abre, sin la que está viendo. Esa pantalla es la única más ancha
-que el resto, porque es la única que lleva algo al lado.
+**La vacante en la web** (2026-12-09) es una página de empleo y no una columna de teléfono: el
+detalle a la izquierda y, a la derecha, una columna que se queda a la vista al recorrer con el
+sueldo, el horario, los lugares y la acción («Me interesa» o «Ver mi proceso»), y debajo **los
+otros empleos** abiertos, los de cerca primero (`src/components/proto/OtrosEmpleos.tsx`): una
+vacante sola es un callejón —o te interesa o te regresas—. El contenido ocupa el ancho de la
+ventana, centrado con el relleno, así la barra para recorrer queda en la orilla. En el
+teléfono no cambia: el resumen arriba y «Me interesa» pegado abajo, arriba de las pestañas.
+
+**Experiencia y habilidades**: RH puede pedir años mínimos por habilidad (`habilidadesAnios` en
+el puesto que publica People por el puente, junto a `habilidades`). La vacante las enseña antes
+de «Qué necesitas» («Gestión de equipos · 4+ años»; sin años, solo el nombre), y la solicitud
+pregunta «Tu experiencia: ¿cuántos años de experiencia tienes en cada una?» con lo que piden
+debajo de cada una («Piden 4+ años»). Lo contestado viaja igual que antes
+(`habilidades: {nombre, anios}[]` en la solicitud). `src/lib/habilidades.ts`.
 
 **Ya no hay selector de vista** (2026-12-09, decisión de Eduardo): se quitaron la barra ámbar
 con «Web / Menú abajo», el marco de teléfono y el menú de lado del celular (`MenuLateral`). El
@@ -246,7 +247,7 @@ Abajo, pegadas arriba del menú, las tres salidas:
   El proceso se cierra y se cuenta como cualquier otro que no se dio, pero diciendo que el
   aviso fue suyo, no nuestro.
 - **Tengo una duda**: escribe su pregunta y le llega a quien lleva su proceso. No contesta la
-  oferta: se queda en pie mientras le responden por WhatsApp, y arriba se ve lo que preguntó
+  oferta: se queda en pie mientras le responden en su proceso, y arriba se ve lo que preguntó
   con su fecha. Sin esta salida, «¿el horario se puede recorrer?» acabaría en «No puedo».
 
 Los números salen del catálogo (`ofertaDe` en `src/data/procesos.ts`), la respuesta se guarda
@@ -398,9 +399,10 @@ Una de ellas no es una duda, es un cuidado: **aquí nunca se paga** por una vaca
 examen ni por el uniforme. Va además como aviso al final de la pantalla, porque a quien busca
 chamba operativa es lo que más le cuesta cuando le pasa.
 
-Abajo, **WhatsApp** con el mensaje ya escrito («Hola, soy Miguel Ángel y tengo una duda sobre
-una vacante de Daystore»): no tiene que explicar quién es ni de dónde salió. El número es de
-mentiras, como todo lo demás.
+**Sin WhatsApp** (2026-12-09): WhatsApp no está integrado, así que Chamba no promete avisos ni
+ofrece escribir por ahí. Lo que pasa se sigue en Mis procesos (y la cita y la oferta, por
+correo); para lo demás, «díselo a tu reclutador». Lo único que queda con WhatsApp es el
+código para entrar o crear la cuenta.
 
 La ayuda está **en el menú y con su palabra**, no como un signo de interrogación en una
 esquina, y no pide cuenta: la duda suele ser antes de postularse, no después.
@@ -430,7 +432,7 @@ La lista de `/mis-procesos` deja cada postulación en un renglón —puesto, sed
 **qué le toca ahora**: «Entrevista hoy a las 16:00», «Contesta tu oferta antes del 03/12»,
 «Sube tus documentos»—. Lo que es hoy o mañana sale resaltado. Las fechas se calculan desde
 el día en que se postuló (`proximoPaso` en `src/data/procesos.ts`), y si una ya se pasó no se
-inventa: dice que se la confirmamos por WhatsApp.
+inventa: dice que se la confirmamos aquí.
 
 Lo que le pedimos no va en una tarjeta aparte arriba: cada renglón ya dice qué le toca y
 cuándo, y repetirlo una línea más arriba solo llenaba la pantalla.
@@ -515,7 +517,9 @@ perfil**.
 
 **A la misma vacante no se postula dos veces.** Si ya lo hizo, tanto la vacante como la
 solicitud lo dicen y la llevan a su proceso; y si ese proceso ya se cerró, también se lo
-dicen (`useProcesoDeVacante` en `src/lib/misProcesos.ts`).
+dicen (`useProcesoDeVacante` en `src/lib/misProcesos.ts`). En la lista de vacantes, la tarjeta
+lleva «Ya te postulaste» (o «Ya quedaste») y abre su proceso en vez de la vacante
+(`useProcesosPorVacante`, la misma fuente).
 
 1. **Te postulas a**: puesto, sede y sueldo, para que no haya duda de a qué le va a dar
    confirmar.
@@ -635,3 +639,17 @@ npm run build        # compila; también revisa los tipos
 npx tsc --noEmit     # sin errores
 npm run lint
 ```
+
+## Comentar (retro de la prueba con RH)
+
+En todas las pantallas hay un botón **«Comentar»** (`src/components/proto/BotonRetro.tsx`,
+copiado del de People) que abre el formulario de Google de la retro en una ventana a un lado,
+con la pantalla y la liga ya escritas (`src/components/proto/retro.ts`, el mismo formulario y
+los mismos `entry` que People). No lleva nombre: quien entra a Chamba no es del equipo. El
+formulario todavía no tiene una opción de Chamba, así que toda ruta va como **«Otra»**
+(`PANTALLA_CHAMBA`); la liga dice la ruta exacta.
+
+En la web va abajo a la izquierda, dentro del menú, arriba de la cuenta (con el menú en iconos,
+solo el ícono). En el teléfono es solo el ícono, a la izquierda, y se acomoda arriba de lo que
+esté pegado abajo: las pestañas y la barra de acción de la pantalla, marcadas con `data-pie`.
+Dentro de un iframe (Chamba en el modal de RH) no sale.

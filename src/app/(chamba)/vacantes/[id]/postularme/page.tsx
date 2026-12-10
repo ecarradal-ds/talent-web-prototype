@@ -21,8 +21,9 @@ import { formatoMoneda } from '@/data/personas'
 import { escolaridades } from '@/data/catalogos'
 import { sueldoDicho } from '@/data/descripciones'
 import { usePuente } from '@/lib/puente'
-import { kmA, minutosA, vacantes } from '@/data/vacantes'
+import { kmDe, minutosDe, vacantes } from '@/data/vacantes'
 import { useUbicacion } from '@/context/UbicacionContext'
+import { habilidadesDe, textoAnios } from '@/lib/habilidades'
 
 /**
  * El WhatsApp es la llave de la cuenta: con el celular y un código de cuatro números se crea y
@@ -89,6 +90,8 @@ export default function PostularmePage() {
   const ciudades = [...new Set(mismoPuesto.filter(x => x.sede.estado === estado).map(x => x.sede.municipio))]
     .sort((a, b) => a.localeCompare(b))
   const elegida = mismoPuesto.find(x => x.sede.estado === estado && x.sede.municipio === ciudad) ?? v
+  // Lo que pide la vacante y cuántos años en cada cosa: la persona dice cuántos tiene.
+  const pedidas = habilidadesDe(elegida.puesto)
 
   const cambiarEstado = (nuevo: string) => {
     setEstado(nuevo)
@@ -130,10 +133,10 @@ export default function PostularmePage() {
       puestoId: elegida.puesto.id,
       sueldoDesde: nDesde,
       sueldoHasta: nHasta,
-      distanciaKm: ubicacion ? Math.round(kmA(elegida.sede, ubicacion)) : undefined,
-      distanciaMin: ubicacion ? minutosA(elegida.sede, ubicacion) : undefined,
+      distanciaKm: ubicacion ? Math.round(kmDe(elegida.puesto.id)) : undefined,
+      distanciaMin: ubicacion ? minutosDe(elegida.puesto.id) : undefined,
       escolaridad: escolaridad || undefined,
-      habilidades: (elegida.puesto.habilidades ?? []).filter(h => tiempos[h]?.trim() && Number(tiempos[h]) >= 0).map(h => ({ nombre: h, anios: Number(tiempos[h]) })),
+      habilidades: pedidas.filter(h => tiempos[h.nombre]?.trim() && Number(tiempos[h.nombre]) >= 0).map(h => ({ nombre: h.nombre, anios: Number(tiempos[h.nombre]) })),
       esEmpleado,
     })
     // Con la cuenta ya creada (WhatsApp), lo que sigue es el correo, salvo que ya lo tenga validado.
@@ -221,7 +224,7 @@ export default function PostularmePage() {
                   {i + 1}
                 </span>
                 {i === 0
-                  ? `Te escribimos por WhatsApp al ${formatoTelefono(digitos)}, en menos de 48 horas`
+                  ? `Llamada con RH al ${formatoTelefono(digitos)}, en menos de 48 horas`
                   : p}
               </li>
             ))}
@@ -256,7 +259,7 @@ export default function PostularmePage() {
         <main className="flex-1 overflow-y-auto px-4 pt-5 pb-24">
           <h2 className="text-2xl font-bold leading-tight text-slate-900 dark:text-slate-100">Ya casi: tu correo</h2>
           <p className="mt-1 mb-4 text-base text-slate-500 dark:text-slate-400">
-            Tu cuenta y tu solicitud ya quedaron con tu WhatsApp. Falta tu correo, para mandarte la cita y la oferta.
+            Tu cuenta y tu solicitud ya quedaron con tu celular. Falta tu correo, para mandarte la cita y la oferta.
           </p>
           <VerificarCorreo onVerificado={verificado} />
         </main>
@@ -358,19 +361,23 @@ export default function PostularmePage() {
           size="lg"
         />
 
-        {(elegida.puesto.habilidades ?? []).length > 0 && (
-          <div className="mt-4 flex flex-col gap-3">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">¿Cuánto tiempo llevas en cada habilidad?</h3>
-            {(elegida.puesto.habilidades ?? []).map(h => (
+        {pedidas.length > 0 && (
+          <div className="mt-6 flex flex-col gap-3">
+            <div>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tu experiencia</h3>
+              <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
+                ¿Cuántos años de experiencia tienes en cada una? Si aún no tienes, deja 0.
+              </p>
+            </div>
+            {pedidas.map(h => (
               <Input
-                key={h} label={h} size="lg" type="number" inputMode="decimal" min={0} max={50} step={0.1} placeholder="Ej. 2.5"
-                hint="Años que llevas con esto. Puedes usar decimales; si aún no, deja 0."
-                value={tiempos[h] ?? ''} onChange={e => setTiempos(prev => ({ ...prev, [h]: e.target.value }))}
+                key={h.nombre} label={h.nombre} size="lg" type="number" inputMode="decimal" min={0} max={50} step={0.1} placeholder="Ej. 2.5"
+                hint={h.anios ? `Piden ${textoAnios(h.anios)}. Puedes usar decimales.` : 'Años de experiencia. Puedes usar decimales.'}
+                value={tiempos[h.nombre] ?? ''} onChange={e => setTiempos(prev => ({ ...prev, [h.nombre]: e.target.value }))}
               />
             ))}
           </div>
         )}
-
 
         <div className="mt-6">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">¿Qué horario te gusta más?</h3>
@@ -557,7 +564,7 @@ export default function PostularmePage() {
       </main>
 
       {/* Cancelar y continuar, siempre a la vista arriba del menú. */}
-      <div className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] flex shrink-0 gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+      <div data-pie className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] flex shrink-0 gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
         {fase === 1 ? (
           <>
             <Button variant="ghost" size="lg" className="shrink-0" onClick={() => router.push(volver)}>

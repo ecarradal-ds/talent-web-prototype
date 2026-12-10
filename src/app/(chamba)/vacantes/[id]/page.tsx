@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useIdDeRuta } from '@/lib/idDeRuta'
-import { Check, Clock, Gift, MapPin, Package, Wallet } from 'lucide-react'
+import { Briefcase, Check, Clock, Gift, MapPin, Package, Wallet } from 'lucide-react'
 import { Alert, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { TituloPantalla } from '@/components/proto/TituloPantalla'
@@ -14,7 +14,8 @@ import { useProcesoDeVacante } from '@/lib/misProcesos'
 import { descripcionDe, queOfrecemos, sobreDaystore, sueldoDicho } from '@/data/descripciones'
 import { comoEsElProceso } from '@/data/procesos'
 import { bajaDe, usePuente, vacantesDe } from '@/lib/puente'
-import { kmA, minutosA, nivelKm, textoMinutos } from '@/data/vacantes'
+import { kmDe, minutosDe, nivelKm, textoMinutos } from '@/data/vacantes'
+import { habilidadesDe, textoAnios } from '@/lib/habilidades'
 
 // En Next 16 los params de una página cliente se leen con useParams(), no con props.
 export default function VacantePage() {
@@ -49,8 +50,11 @@ export default function VacantePage() {
   }
 
   // Igual que en la lista: la distancia solo si nos dejó saber dónde está.
-  const minutos = ubicacion ? minutosA(v.sede, ubicacion) : undefined
-  const km = ubicacion ? Math.round(kmA(v.sede, ubicacion)) : undefined
+  const minutos = ubicacion ? minutosDe(v.puesto.id) : undefined
+  const km = ubicacion ? Math.round(kmDe(v.puesto.id)) : undefined
+  // Experiencia y habilidades que pide RH, con los años mínimos si los puso.
+  const pedidas = habilidadesDe(v.puesto)
+  const habilidadDicha = (h: { nombre: string; anios?: number }) => (h.anios ? `${h.nombre} · ${textoAnios(h.anios)}` : h.nombre)
   const descripcion = descripcionDe(v.puesto.nombre)
   const ofrecemos = queOfrecemos(v)
   const proceso = comoEsElProceso()
@@ -62,12 +66,12 @@ export default function VacantePage() {
     `Horario: ${v.horario}.`,
     descripcion.resumen,
     descripcion.funciones.length ? `Qué vas a hacer: ${descripcion.funciones.join('. ')}.` : '',
+    pedidas.length ? `Experiencia y habilidades: ${pedidas.map(h => (h.anios ? `${h.nombre}, ${textoAnios(h.anios).replace('+', ' o más')}` : h.nombre)).join('. ')}.` : '',
     `Qué necesitas: ${v.puesto.requisitos.join('. ')}.`,
     `Qué te ofrecemos: ${ofrecemos.join('. ')}.`,
   ].filter(Boolean).join(' ')
 
-  // Lo que va en la barra de acción, que en el teléfono cruza toda la pantalla y en la web
-  // se queda sobre la columna del empleo, sin pasar por encima de los otros empleos.
+  // La acción: en el teléfono va en la barra pegada abajo; en la web, en la tarjeta de la columna de al lado.
   const acciones = yaAqui ? (
     <>
       <p className="text-center text-sm text-slate-500 dark:text-slate-400">
@@ -101,18 +105,48 @@ export default function VacantePage() {
     </>
   )
 
-  const pegada = 'z-10 shrink-0 flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900'
+  // Sueldo, horario y lugares: en el teléfono van arriba; en la web, en la columna de al lado, con la acción.
+  const resumen = (
+    <>
+      {/* Aquí el sueldo siempre se dice: la cifra si Plazas la enseña, y si no, que se platica. */}
+      <div className="flex items-center gap-3">
+        <Wallet className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+        <span className={v.sueldoVisible
+          ? 'font-semibold text-slate-900 dark:text-slate-100'
+          : 'text-slate-700 dark:text-slate-200'}
+        >
+          {sueldoDicho(v)}
+        </span>
+      </div>
+      <Separator />
+      <div className="flex items-center gap-3">
+        <Clock className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+        <span className="text-slate-700 dark:text-slate-200">{v.horario}</span>
+      </div>
+      <Separator />
+      <div className="flex items-center gap-3">
+        <Package className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+        <span className="text-slate-700 dark:text-slate-200">
+          {v.plazas} {v.plazas === 1 ? 'lugar disponible' : 'lugares disponibles'}
+        </span>
+      </div>
+    </>
+  )
+
+  const titulo = 'text-lg font-semibold text-slate-900 dark:text-slate-100'
 
   return (
     <>
       <Encabezado soloEnTelefono titulo={v.puesto.nombre} volver="/vacantes" />
 
       {/*
-        En la web la vacante no va sola: a un lado se enseñan las demás, para poder brincar
-        de una a otra. Por eso aquí la columna es más ancha que en el resto de la app.
+        En la web es una página de empleo como cualquier otra: el detalle a la izquierda y, a la
+        derecha, una columna con el sueldo, la acción y los otros empleos. El contenido ocupa todo
+        el ancho de la ventana (así la barra para recorrer queda en la orilla) y se centra con el
+        relleno.
       */}
-      <main className="flex-1 overflow-y-auto px-4 pt-5 pb-24 lg:[.vista-web_&]:max-w-6xl">
-        <div className="lg:[.vista-web_&]:grid lg:[.vista-web_&]:grid-cols-[minmax(0,1fr)_20rem] lg:[.vista-web_&]:items-start lg:[.vista-web_&]:gap-8">
+      <main className="flex-1 overflow-y-auto px-4 pt-5 pb-24 lg:[.vista-web_&]:max-w-none lg:[.vista-web_&]:px-[max(2rem,calc((100%-72rem)/2))] lg:[.vista-web_&]:pb-12">
+        <div className="lg:[.vista-web_&]:grid lg:[.vista-web_&]:grid-cols-[minmax(0,1fr)_22rem] lg:[.vista-web_&]:items-start lg:[.vista-web_&]:gap-10">
         <div className="min-w-0">
         <TituloPantalla volver="/vacantes">
           {v.puesto.nombre}
@@ -131,33 +165,12 @@ export default function VacantePage() {
           </div>
         )}
 
-        <Card padding="md" className="mt-4 flex flex-col gap-3 text-base">
-          {/* Aquí el sueldo siempre se dice: la cifra si Plazas la enseña, y si no, que se platica. */}
-          <div className="flex items-center gap-3">
-            <Wallet className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-            <span className={v.sueldoVisible
-              ? 'font-semibold text-slate-900 dark:text-slate-100'
-              : 'text-slate-700 dark:text-slate-200'}
-            >
-              {sueldoDicho(v)}
-            </span>
-          </div>
-          <Separator />
-          <div className="flex items-center gap-3">
-            <Clock className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-            <span className="text-slate-700 dark:text-slate-200">{v.horario}</span>
-          </div>
-          <Separator />
-          <div className="flex items-center gap-3">
-            <Package className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-            <span className="text-slate-700 dark:text-slate-200">
-              {v.plazas} {v.plazas === 1 ? 'lugar disponible' : 'lugares disponibles'}
-            </span>
-          </div>
+        <Card padding="md" className="mt-4 flex flex-col gap-3 text-base lg:[.vista-web_&]:hidden">
+          {resumen}
         </Card>
 
         {/* Escuchar va junto al título, que es justo lo que va a leer. */}
-        <h3 className="mt-6 flex items-center gap-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h3 className={`mt-6 flex items-center gap-1 ${titulo}`}>
           Descripción del empleo
           <Escuchar texto={paraEscuchar} etiqueta="Escuchar la vacante" soloIcono />
         </h3>
@@ -166,9 +179,7 @@ export default function VacantePage() {
 
         {descripcion.funciones.length > 0 && (
           <>
-            <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">
-              Qué vas a hacer
-            </h3>
+            <h3 className={`mt-6 ${titulo}`}>Qué vas a hacer</h3>
             <ul className="mt-2 flex flex-col gap-2">
               {descripcion.funciones.map(f => (
                 <li key={f} className="flex items-start gap-2 text-base text-slate-700 dark:text-slate-200">
@@ -180,7 +191,22 @@ export default function VacantePage() {
           </>
         )}
 
-        <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">Qué necesitas</h3>
+        {/* Lo que pide RH en experiencia va antes que los demás requisitos. */}
+        {pedidas.length > 0 && (
+          <>
+            <h3 className={`mt-6 ${titulo}`}>Experiencia y habilidades</h3>
+            <ul className="mt-2 flex flex-col gap-2">
+              {pedidas.map(h => (
+                <li key={h.nombre} className="flex items-start gap-2 text-base text-slate-700 dark:text-slate-200">
+                  <Briefcase className="mt-1 w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                  {habilidadDicha(h)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <h3 className={`mt-6 ${titulo}`}>Qué necesitas</h3>
         <ul className="mt-2 flex flex-col gap-2">
           {v.puesto.requisitos.map(r => (
             <li key={r} className="flex items-start gap-2 text-base text-slate-700 dark:text-slate-200">
@@ -190,9 +216,7 @@ export default function VacantePage() {
           ))}
         </ul>
 
-        <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">
-          Qué te ofrecemos
-        </h3>
+        <h3 className={`mt-6 ${titulo}`}>Qué te ofrecemos</h3>
         <ul className="mt-2 flex flex-col gap-2 pb-2">
           {ofrecemos.map(o => (
             <li key={o} className="flex items-start gap-2 text-base text-slate-700 dark:text-slate-200">
@@ -202,9 +226,7 @@ export default function VacantePage() {
           ))}
         </ul>
 
-        <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">
-          Cómo es el proceso
-        </h3>
+        <h3 className={`mt-6 ${titulo}`}>Cómo es el proceso</h3>
         <ol className="mt-2 flex flex-col gap-2">
           {proceso.map((paso, i) => (
             <li key={paso} className="flex items-start gap-3 text-base text-slate-700 dark:text-slate-200">
@@ -219,24 +241,26 @@ export default function VacantePage() {
           ))}
         </ol>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Todo lo vas siguiendo desde aquí, y te avisamos por WhatsApp.
+          Todo lo vas siguiendo aquí, en Mis procesos.
         </p>
-
-        {/* En la web se pega al fondo de su columna: la de al lado se sigue leyendo. */}
-        <div className={`sticky bottom-0 -mx-4 mt-6 hidden rounded-t-xl lg:[.vista-web_&]:flex ${pegada}`}>
-          {acciones}
-        </div>
         </div>
 
-        <OtrosEmpleos actual={v.puesto.id} />
+        {/* En la web: el resumen con la acción, y debajo los otros empleos. Se queda a la vista al recorrer. */}
+        <aside className="hidden lg:[.vista-web_&]:sticky lg:[.vista-web_&]:top-0 lg:[.vista-web_&]:flex lg:[.vista-web_&]:flex-col lg:[.vista-web_&]:gap-8">
+          <Card padding="md" className="flex flex-col gap-3 text-base">
+            {resumen}
+            <div className="mt-2 flex flex-col gap-2">{acciones}</div>
+          </Card>
+          <OtrosEmpleos actual={v.puesto.id} cuantas={4} />
+        </aside>
         </div>
       </main>
 
       {/*
-        Una sola acción principal por pantalla, abajo y al ancho completo. Se queda pegada
+        En el teléfono: una sola acción principal, abajo y al ancho completo. Se queda pegada
         arriba de la barra del menú para que no haya que llegar al final para postularse.
       */}
-      <div className={`sticky bottom-[env(safe-area-inset-bottom)] lg:[.vista-web_&]:hidden flex ${pegada}`}>
+      <div data-pie className="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 lg:[.vista-web_&]:hidden dark:border-slate-700 dark:bg-slate-900">
         {acciones}
       </div>
     </>

@@ -81,7 +81,7 @@ export function MisDatos() {
     <>
       <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tu correo</h3>
       <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-        Por ahí te mandamos la cita y la oferta. Tu cuenta es tu WhatsApp; el correo se valida con un código.
+        Por ahí te mandamos la cita y la oferta. Tu cuenta es tu celular; el correo se valida con un código.
       </p>
       <div className="mt-3">
         {validado && !cambiandoCorreo ? (

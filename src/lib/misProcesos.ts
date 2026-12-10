@@ -54,14 +54,21 @@ export interface MiProcesoAqui {
  * llevarla a su proceso en vez de pedirle sus datos otra vez.
  */
 export function useProcesoDeVacante(sesion: Sesion | null, puestoId: string): MiProcesoAqui | null {
+  return useProcesosPorVacante(sesion).get(puestoId) ?? null
+}
+
+/** Lo mismo, para toda la lista de vacantes de una vez: a cuáles ya se postuló (por id de puesto). */
+export function useProcesosPorVacante(sesion: Sesion | null): Map<string, MiProcesoAqui> {
   const procesos = useMisProcesos(sesion)
   const respuestas = useRespuestas()
 
-  const proceso = procesos.find(p => p.puesto === puestoId)
-  if (!proceso) return null
-
-  const cerrado = Boolean(rechazoDe(proceso))
-    || respuestaDe(respuestas, proceso.id)?.valor === 'no-puedo'
-
-  return { proceso, cerrado }
+  const porPuesto = new Map<string, MiProcesoAqui>()
+  for (const proceso of procesos) {
+    // Del más reciente al más viejo: si hubo dos a la misma vacante, manda el último.
+    if (!proceso.puesto || porPuesto.has(proceso.puesto)) continue
+    const cerrado = Boolean(rechazoDe(proceso))
+      || respuestaDe(respuestas, proceso.id)?.valor === 'no-puedo'
+    porPuesto.set(proceso.puesto, { proceso, cerrado })
+  }
+  return porPuesto
 }

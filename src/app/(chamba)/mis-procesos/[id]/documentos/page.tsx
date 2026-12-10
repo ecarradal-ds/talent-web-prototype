@@ -56,7 +56,7 @@ export default function DocumentosPage() {
             </h2>
             <p className="text-base text-slate-600 dark:text-slate-300">
               Nos llegaron tus {docs.length} documentos el {fecha(entrega.enviado)}. Los estamos
-              revisando; si algo falta te escribimos por WhatsApp.
+              revisando; si algo falta, te lo decimos aquí en tu proceso.
             </p>
             <Button size="lg" fullWidth onClick={() => router.push(volver)}>
               Volver a mi proceso
@@ -106,7 +106,7 @@ export default function DocumentosPage() {
         </main>
 
         {/* Mandar, pegado arriba del menú: se prende cuando ya están todos. */}
-        <div className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] shrink-0 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+        <div data-pie className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] shrink-0 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
           <Button size="lg" fullWidth disabled={!completo} onClick={() => { mandarDocumentos(c.id); if (enIngreso) router.push(volver) }}>
             {completo ? (enIngreso ? 'Guardar mis documentos' : 'Mandar mis documentos') : `Te faltan ${docs.length - listos}`}
           </Button>

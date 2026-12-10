@@ -5,6 +5,7 @@ import { UsuarioProvider } from '@/context/UsuarioContext'
 import { UbicacionProvider } from '@/context/UbicacionContext'
 import { Sincronia } from '@/components/proto/Sincronia'
 import { RegistraSW } from '@/components/proto/RegistraSW'
+import { BotonRetro } from '@/components/proto/BotonRetro'
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
@@ -36,7 +37,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <Sincronia>
             <UsuarioProvider>
-              <UbicacionProvider>{children}</UbicacionProvider>
+              <UbicacionProvider>
+                {children}
+                <BotonRetro />
+              </UbicacionProvider>
             </UsuarioProvider>
           </Sincronia>
         </ThemeProvider>

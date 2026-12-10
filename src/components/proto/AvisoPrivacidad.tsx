@@ -13,7 +13,7 @@ export function AvisoPrivacidad() {
   return (
     <>
       <p className="text-sm text-slate-500 dark:text-slate-400">
-        Al continuar aceptas que te escribamos por WhatsApp y nuestro{' '}
+        Al continuar aceptas nuestro{' '}
         <button
           type="button"
           onClick={() => setAbierto(true)}
@@ -33,10 +33,10 @@ export function AvisoPrivacidad() {
               solo para este proceso</strong>: contactarte, tu entrevista y, si quedas, tu alta.
             </li>
             <li>No los vendemos ni se los damos a nadie más.</li>
-            <li>Te escribimos por WhatsApp al celular que nos diste.</li>
+            <li>A tu celular solo te mandamos el código para entrar.</li>
             <li>
               Puedes pedirnos que los <strong className="font-semibold text-slate-900 dark:text-slate-100">
-              borremos</strong> cuando quieras, por el mismo WhatsApp.
+              borremos</strong> cuando quieras: díselo a tu reclutador.
             </li>
           </ul>
 

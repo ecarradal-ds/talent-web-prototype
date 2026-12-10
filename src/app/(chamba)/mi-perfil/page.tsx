@@ -1,9 +1,8 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Bell, Briefcase, CheckCircle2, FileText, IdCard, LogOut, MapPin, Phone, Shield, Sparkles } from 'lucide-react'
-import { Avatar, Badge, Button, Card, Progress, Separator, Switch } from '@/components/ds'
+import { ArrowRight, Briefcase, CheckCircle2, FileText, IdCard, LogOut, MapPin, Phone, Shield, Sparkles } from 'lucide-react'
+import { Avatar, Badge, Button, Card, Progress, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
@@ -31,7 +30,6 @@ function Dato({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta: st
 }
 
 export default function MiPerfilPage() {
-  const [avisos, setAvisos] = useState(true)
   const { sesion, salir } = useUsuario()
   const perfil = usePerfil()
   const entregas = useEntregas()
@@ -146,7 +144,7 @@ export default function MiPerfilPage() {
           <Card padding="md" className="flex flex-col gap-4">
             <Dato
               icono={<Phone className="w-5 h-5" aria-hidden="true" />}
-              etiqueta="Celular (WhatsApp)"
+              etiqueta="Celular"
               valor={formatoTelefono(sesion?.telefono ?? '')}
             />
             {trabajaAqui && (
@@ -170,14 +168,6 @@ export default function MiPerfilPage() {
           </Card>
 
           <Card padding="md" className="mt-4 flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-3 text-base text-slate-700 dark:text-slate-200">
-                <Bell className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-                Avisos por WhatsApp
-              </span>
-              <Switch checked={avisos} onChange={setAvisos} />
-            </div>
-            <Separator />
             <span className="flex items-center gap-3 text-base text-slate-700 dark:text-slate-200">
               <Shield className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
               Privacidad y datos

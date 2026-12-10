@@ -122,7 +122,7 @@ export function BarraInferior() {
   const tabs = useTabs('abajo')
 
   return (
-    <nav className={cn('sticky bottom-0 z-10 flex shrink-0 border-t border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur pb-[env(safe-area-inset-bottom)] lg:hidden')}>
+    <nav data-pie className={cn('sticky bottom-0 z-10 flex shrink-0 border-t border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur pb-[env(safe-area-inset-bottom)] lg:hidden')}>
       {tabs.map(({ href, label, Icon }) => {
         const activo = esActivo(pathname, href)
         return (

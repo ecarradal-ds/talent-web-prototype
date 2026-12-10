@@ -263,7 +263,7 @@ export function proximoPaso(c: Proceso): ProximoPaso {
     return { texto: 'Deja listo lo de tu primer día', pronto: true }
   }
 
-  if (!siguiente) return { texto: 'Te avisamos por WhatsApp', pronto: false }
+  if (!siguiente) return { texto: 'Lo sigues aquí, en Mis procesos', pronto: false }
 
   const dia = suma(c.fecha, diasPorEtapa[siguiente])
   const hora = horaDe[siguiente]
@@ -280,7 +280,7 @@ export function proximoPaso(c: Proceso): ProximoPaso {
 
   // Si la fecha ya se pasó, no se la inventamos: se le dice que le avisamos.
   if (dia < hoyISO()) {
-    return { texto: `${nombre}: te confirmamos el día por WhatsApp`, pronto: false }
+    return { texto: `${nombre}: te confirmamos el día aquí`, pronto: false }
   }
 
   return {

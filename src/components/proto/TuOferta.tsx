@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarCheck, Check, Clock, Gift, MapPin, MessageCircleQuestion, Wallet, X } from 'lucide-react'
+import { CalendarCheck, Check, Clock, Gift, MapPin, Wallet, X } from 'lucide-react'
 import { Button, Card, Dialog, DialogContent, DialogTitle, Separator, Textarea } from '@/components/ds'
 import { Escuchar } from '@/components/proto/Escuchar'
 import { contestarOferta, MOTIVOS } from '@/lib/ofertas'
@@ -83,7 +83,7 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
             Le mandamos tu pregunta a quien lleva tu proceso
           </p>
           <p className="text-base text-slate-700 dark:text-slate-200">
-            Te contesta por WhatsApp. Mientras, tu oferta sigue en pie.
+            Su respuesta te llega aquí, en tu proceso. Mientras, tu oferta sigue en pie.
           </p>
           {mandadas.map((p, i) => (
             <p key={i} className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -127,7 +127,7 @@ export function RespuestaOferta({ id }: { id: string }) {
 
   return (
     <>
-      <div className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+      <div data-pie className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
         <div className="flex gap-2">
         <Button
           variant="ghost"

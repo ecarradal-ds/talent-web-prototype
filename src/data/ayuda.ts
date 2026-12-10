@@ -6,7 +6,7 @@ export interface Duda { pregunta: string; respuesta: string }
 export const dudas: Duda[] = [
   {
     pregunta: '¿Cuándo me llaman?',
-    respuesta: 'Si tu solicitud va bien, te escribimos por WhatsApp en los siguientes tres días hábiles. En Mis procesos puedes ver en qué va cada vacante y qué sigue, sin esperar la llamada.',
+    respuesta: 'Si tu solicitud va bien, te llamamos en los siguientes tres días hábiles. En Mis procesos ves en qué va cada vacante y qué sigue, sin esperar la llamada.',
   },
   {
     pregunta: '¿Necesito CV?',
@@ -14,7 +14,7 @@ export const dudas: Duda[] = [
   },
   {
     pregunta: '¿Necesito correo electrónico?',
-    respuesta: 'Sí, pero en un segundo paso. Primero tu cuenta se crea con tu WhatsApp y un código. Luego te pedimos tu correo y lo validamos con otro código: por ahí te mandamos tu cita y tu oferta. El día a día te lo seguimos avisando por WhatsApp.',
+    respuesta: 'Sí, pero en un segundo paso. Primero tu cuenta se crea con tu celular y un código. Luego te pedimos tu correo y lo validamos con otro código: por ahí te mandamos tu cita y tu oferta. El día a día lo sigues aquí, en Mis procesos.',
   },
   {
     pregunta: '¿Qué papeles me van a pedir?',
@@ -22,7 +22,7 @@ export const dudas: Duda[] = [
   },
   {
     pregunta: '¿Me cuesta algo?',
-    respuesta: 'No. Nunca te vamos a cobrar por una vacante, ni por el examen, ni por el uniforme. Si alguien te pide dinero a nombre de Daystore, no es de Daystore: avísanos por WhatsApp.',
+    respuesta: 'No. Nunca te vamos a cobrar por una vacante, ni por el examen, ni por el uniforme. Si alguien te pide dinero a nombre de Daystore, no es de Daystore: díselo a tu reclutador.',
   },
   {
     pregunta: '¿Me puedo postular a más de una vacante?',
@@ -34,22 +34,6 @@ export const dudas: Duda[] = [
   },
   {
     pregunta: 'Cambié de número, ¿qué hago?',
-    respuesta: 'Escríbenos por WhatsApp desde tu número nuevo y dinos cuál era el anterior. Nosotros lo cambiamos para que no pierdas tus procesos.',
+    respuesta: 'Dile a tu reclutador en la sede cuál era tu número anterior y cuál es el nuevo. Nosotros lo cambiamos para que no pierdas tus procesos.',
   },
 ]
-
-/**
- * El WhatsApp de quien recluta. El número es de mentiras, como todo lo demás del prototipo;
- * el día que esto sea real se cambia aquí y nada más.
- */
-export const whatsapp = {
-  numero: '5215512345678',
-  horario: 'Te contestamos de lunes a sábado, de 9 a 7.',
-}
-
-/** El mensaje ya escrito: así no tiene que explicar quién es ni de dónde salió. */
-export const mensajeWhatsapp = (nombre?: string) =>
-  `Hola, ${nombre ? `soy ${nombre} y ` : ''}tengo una duda sobre una vacante de Daystore.`
-
-export const ligaWhatsapp = (nombre?: string) =>
-  `https://wa.me/${whatsapp.numero}?text=${encodeURIComponent(mensajeWhatsapp(nombre))}`

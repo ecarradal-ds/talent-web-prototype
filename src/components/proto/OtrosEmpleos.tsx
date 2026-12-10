@@ -5,7 +5,7 @@ import { MapPin } from 'lucide-react'
 import { Badge, Card } from '@/components/ds'
 import { useUbicacion } from '@/context/UbicacionContext'
 import { sueldoDicho } from '@/data/descripciones'
-import { enElRadio, kmA, minutosA, textoMinutos, vacantes } from '@/data/vacantes'
+import { kmDe, minutosDe, textoMinutos, vacantes } from '@/data/vacantes'
 
 /**
  * En la computadora sobra espacio a un lado, y una vacante sola es un callejón: o te
@@ -17,12 +17,12 @@ import { enElRadio, kmA, minutosA, textoMinutos, vacantes } from '@/data/vacante
 export function OtrosEmpleos({ actual, cuantas = 6 }: { actual: string; cuantas?: number }) {
   const { ubicacion } = useUbicacion()
 
-  const lista = enElRadio(vacantes, ubicacion)
+  const lista = vacantes
     .filter(v => v.puesto.id !== actual)
     .map(v => ({
       v,
-      km: ubicacion ? kmA(v.sede, ubicacion) : undefined,
-      min: ubicacion ? minutosA(v.sede, ubicacion) : undefined,
+      km: ubicacion ? kmDe(v.puesto.id) : undefined,
+      min: ubicacion ? minutosDe(v.puesto.id) : undefined,
     }))
     .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
     .slice(0, cuantas)

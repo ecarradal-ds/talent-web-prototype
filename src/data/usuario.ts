@@ -77,7 +77,7 @@ export const nombreEtapa = (etapa: Paso) =>
 
 /** Lo que el candidato tiene que entender de cada etapa: qué pasó y qué sigue. */
 export const explicaEtapa: Record<Paso, string> = {
-  'nuevo': 'Recibimos tu solicitud. Te escribimos por WhatsApp en menos de 48 horas.',
+  'nuevo': 'Recibimos tu solicitud. En menos de 48 horas ves aquí qué sigue.',
   'contactado': 'RH te va a llamar o ya te llamó. Contesta para seguir con tu proceso.',
   'documentos': 'Sube tus documentos desde la app para que RH los valide.',
   'entrevista': 'Tienes entrevista. Te agendaremos una llamada o videollamada.',
