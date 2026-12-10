@@ -85,10 +85,18 @@ export default function ProcesoPage() {
   // Si RH ya marcó que pasó la prueba, ese paso se cumple aunque la oferta todavía no salga.
   const pasoPrueba = c.etapa === 'entrevista' && entrevistaWeb?.resultado === 'paso'
   const web = procesoWeb(c)
-  const todos = pasosDe(c, web?.fechas).map(p => pasoPrueba && p.etapa === 'entrevista' ? { ...p, cumplido: true, texto: 'Pasaste tu entrevista y pruebas' } : p)
-  const pasos = rechazo ? todos.filter(p => p.cumplido) : todos
   // Ya mandó sus documentos y RH aún no los aprueba: ese paso queda «pendiente de aprobación».
   const documentosEnviados = Boolean(entregaDe(entregas, c.id).enviado)
+  const todos = pasosDe(c, web?.fechas).map(p => {
+    if (pasoPrueba && p.etapa === 'entrevista') return { ...p, cumplido: true, texto: 'Pasaste tu entrevista y pruebas' }
+    // Si el proceso se cerró en esta etapa, lo que sí hizo cuenta: su línea de tiempo llega hasta ahí.
+    if (rechazo && !p.cumplido && p.etapa === c.etapa) {
+      if (p.etapa === 'entrevista' && web?.entrevista?.estado === 'aceptada') return { ...p, cumplido: true, texto: 'Hiciste tu entrevista y pruebas', fecha: web.entrevista.fecha }
+      if (p.etapa === 'documentos' && documentosEnviados) return { ...p, cumplido: true, texto: 'Subiste tus documentos', fecha: entregaDe(entregas, c.id).enviado?.slice(0, 10) }
+    }
+    return p
+  })
+  const pasos = rechazo ? todos.filter(p => p.cumplido) : todos
   // Lo que RH agendó de la entrevista y si la persona ya la aceptó.
   const entrevista = procesoWeb(c)?.entrevista
   const aceptoEntrevista = Boolean(entrevista) && (entrevista!.estado === 'aceptada' || yaAcepto(aceptadas, c.id, claveEntrevista(entrevista!)))
