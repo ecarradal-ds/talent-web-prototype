@@ -646,8 +646,8 @@ En todas las pantallas hay un botón **«Comentar»** (`src/components/proto/Bot
 copiado del de People) que abre el formulario de Google de la retro en una ventana a un lado,
 con la pantalla y la liga ya escritas (`src/components/proto/retro.ts`, el mismo formulario y
 los mismos `entry` que People). No lleva nombre: quien entra a Chamba no es del equipo. El
-formulario todavía no tiene una opción de Chamba, así que toda ruta va como **«Otra»**
-(`PANTALLA_CHAMBA`); la liga dice la ruta exacta.
+toda ruta va a la opción **«Chamba (app del candidato)»** del formulario (`PANTALLA_CHAMBA`);
+la liga dice la ruta exacta.
 
 En la web va abajo a la izquierda, dentro del menú, arriba de la cuenta (con el menú en iconos,
 solo el ícono). En el teléfono es solo el ícono, a la izquierda, y se acomoda arriba de lo que

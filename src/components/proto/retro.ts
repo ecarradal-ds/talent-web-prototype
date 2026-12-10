@@ -12,10 +12,9 @@ export const FORMULARIO_RETRO = {
 
 /**
  * Opción de «¿En qué pantalla estabas?» para todo Chamba, con el texto exacto del formulario.
- * El formulario todavía no tiene una opción de Chamba, así que va como «Otra»; la liga que se
- * prellena dice la ruta exacta. Cuando el formulario tenga la suya, se cambia solo aquí.
+ * Todo Chamba va a la misma opción; la liga que se prellena dice la ruta exacta.
  */
-export const PANTALLA_CHAMBA = 'Otra'
+export const PANTALLA_CHAMBA = 'Chamba (app del candidato)'
 
 export function pantallaDeRuta(ruta: string): string {
   void ruta // hoy todas las rutas de Chamba van a la misma opción
