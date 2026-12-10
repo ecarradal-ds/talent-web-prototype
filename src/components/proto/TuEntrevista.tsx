@@ -18,7 +18,7 @@ const diaLargo = (iso: string) => {
 export function TuEntrevista({ c }: { c: Proceso }) {
   usePuente() // si RH la agenda o la mueve, se recalcula
   const aceptadas = useEntrevistasAceptadas()
-  const e = procesoWeb(c.nombre, c.puesto ?? '')?.entrevista
+  const e = procesoWeb(c)?.entrevista
   if (!e) return null
 
   const clave = claveEntrevista(e)

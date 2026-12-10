@@ -31,7 +31,7 @@ export function useMisProcesos(sesion: Sesion | null): Proceso[] {
     // flechas otra vez borra lo contestado y vuelve a mandar la etapa.
     .map(c => {
       // Lo que RH tiene en la web manda sobre todo lo demás: si la contrataron allá, aquí también.
-      const web = procesoWeb(c.nombre, c.puesto ?? '')
+      const web = procesoWeb(c)
       const deWeb = web && !web.rechazado ? etapaDeLaWeb(web.etapa) : undefined
       const acepto = respuestaDe(respuestas, c.id)?.valor === 'acepto'
       // Si ya aceptó y la web todavía no se entera (sigue en «oferta»), manda su respuesta: es más nueva.

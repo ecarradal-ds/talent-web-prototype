@@ -44,7 +44,7 @@ export default function MiPerfilPage() {
   const trabajaAqui = !baja && (Boolean(sesion?.esEmpleado) || Boolean(contratado))
   const puestoActual = suPuesto?.nombre ?? empleado.puesto
   const sedeActual = suPuesto ? nombreDe(sedes, suPuesto.sede) : empleado.sede
-  const ingresoActual = contratado ? (procesoWeb(contratado.nombre, contratado.puesto ?? '')?.oferta?.inicio ?? ingresoDe(contratado)) : empleado.ingreso
+  const ingresoActual = contratado ? (procesoWeb(contratado)?.oferta?.inicio ?? ingresoDe(contratado)) : empleado.ingreso
 
   const base = tiposDocumento.filter(d => DOCUMENTOS_BASE.includes(d.id))
   const entrega = entregaDe(entregas, PERFIL())

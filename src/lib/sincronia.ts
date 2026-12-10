@@ -8,7 +8,9 @@
 // - cada pocos segundos se bajan los cambios de otras personas y se avisan con el evento `storage`,
 //   el mismo que ya escuchan los stores para enterarse de otra pestaña.
 // Las claves que no son compartidas (sesión, tema, filtros) se quedan solo en este navegador.
-// Si dos personas cambian la misma clave casi al mismo tiempo, gana la última (es un prototipo).
+// Si dos personas cambian la misma clave casi al mismo tiempo no gana la última: cada navegador manda
+// su valor y la «base» de la que partió, y el servidor aplica solo lo que cambió (`src/lib/fusion.ts`).
+// Este archivo es igual en People y en Chamba.
 
 const RUTA = '/api/estado'
 const CADA_MS = 2500
@@ -20,6 +22,10 @@ let setOriginal: Storage['setItem']
 let removeOriginal: Storage['removeItem']
 let desde = 0
 let pendientes = new Map<string, string | null>()
+/** Lo que este navegador sabe que hay en el servidor, por clave: la base de su siguiente cambio. */
+const bases = new Map<string, string | null>()
+/** Claves que van subiendo: lo que baje mientras tanto no las pisa (llega la versión fusionada). */
+const enVuelo = new Set<string>()
 let temporizador: ReturnType<typeof setTimeout> | undefined
 let iniciada: Promise<void> | null = null
 
@@ -30,7 +36,8 @@ const avisar = (clave: string, anterior: string | null, nuevo: string | null) =>
 function aplicar(cambios: Cambio[], avisando: boolean) {
   for (const c of cambios) {
     desde = Math.max(desde, c.v)
-    if (pendientes.has(c.clave)) continue // lo mío todavía no sube: no lo piso
+    if (pendientes.has(c.clave) || enVuelo.has(c.clave)) continue // lo mío todavía no sube: no lo piso
+    bases.set(c.clave, c.valor)
     const anterior = localStorage.getItem(c.clave)
     if (anterior === c.valor) continue
     if (c.valor === null) removeOriginal.call(localStorage, c.clave)
@@ -44,18 +51,37 @@ async function subir() {
   if (!pendientes.size) return
   const lote = pendientes
   pendientes = new Map()
+  for (const k of lote.keys()) enVuelo.add(k)
   try {
     const r = await fetch(RUTA, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ cambios: [...lote].map(([clave, valor]) => ({ clave, valor })) }),
+      body: JSON.stringify({ cambios: [...lote].map(([clave, valor]) => ({ clave, valor, base: bases.get(clave) ?? null })) }),
       keepalive: true,
     })
     if (!r.ok) throw new Error(String(r.status))
+    const { guardados = [] } = (await r.json()) as { guardados?: Cambio[] }
+    for (const g of guardados) {
+      enVuelo.delete(g.clave)
+      if (pendientes.has(g.clave)) {
+        // Ya lo volví a cambiar: lo nuevo parte de lo que mandé, no de lo fusionado.
+        bases.set(g.clave, lote.get(g.clave) ?? null)
+        continue
+      }
+      bases.set(g.clave, g.valor)
+      const anterior = localStorage.getItem(g.clave)
+      if (anterior === g.valor) continue
+      // El servidor juntó lo mío con lo de otros: me quedo con el resultado.
+      if (g.valor === null) removeOriginal.call(localStorage, g.clave)
+      else setOriginal.call(localStorage, g.clave, g.valor)
+      avisar(g.clave, anterior, g.valor)
+    }
   } catch {
     // Sin conexión con la API: se reintenta con lo que haya cambiado después.
     for (const [k, v] of lote) if (!pendientes.has(k)) pendientes.set(k, v)
     programar(3000)
+  } finally {
+    for (const k of lote.keys()) enVuelo.delete(k)
   }
 }
 

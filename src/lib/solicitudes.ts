@@ -85,7 +85,7 @@ export function guardarSolicitud(s: {
   esEmpleado?: boolean
 }) {
   const nueva: Solicitud = {
-    id: `s-${Date.now()}`,
+    id: `s-${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
     telefono: soloDigitos(s.telefono),
     nombre: s.nombre.trim(),
     correo: s.correo?.trim() || undefined,

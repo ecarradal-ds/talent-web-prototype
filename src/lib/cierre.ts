@@ -163,7 +163,7 @@ export function useProcesosVivos(procesos: Proceso[]): Proceso[] {
   return procesos.filter(p => !rechazoDe(p)
     // Si ya lo dieron de baja, esa chamba ya no es la suya: no hay «cambio de puesto».
     && !(p.etapa === 'contratado' && bajaDe(p.nombre))
-    && !procesoWeb(p.nombre, p.puesto ?? '')?.rechazado
+    && !procesoWeb(p)?.rechazado
     && !cerrados.includes(p.id)
     && respuestaDe(respuestas, p.id)?.valor !== 'no-puedo')
 }
@@ -191,7 +191,7 @@ export function useCierres(procesos: Proceso[]) {
 
     // Si RH lo rechazó en la web: se le agradece y se le abre la puerta, sin decirle el porqué interno.
     // A quien no se quiere de vuelta (no recontratable o lista negra) solo se le agradece: sin sugerencias.
-    if (procesoWeb(p.nombre, p.puesto ?? '')?.vetado) {
+    if (procesoWeb(p)?.vetado) {
       return {
         fecha: hoy(),
         mensaje: 'Esta vez no seguimos con tu proceso. Gracias por el tiempo que nos diste.',
@@ -200,7 +200,7 @@ export function useCierres(procesos: Proceso[]) {
         etiqueta: 'No seleccionado',
       }
     }
-    if (procesoWeb(p.nombre, p.puesto ?? '')?.rechazado) {
+    if (procesoWeb(p)?.rechazado) {
       return {
         fecha: hoy(),
         mensaje: 'Esta vez no quedaste seleccionado. Gracias por todo el tiempo que nos diste: de verdad lo valoramos.',

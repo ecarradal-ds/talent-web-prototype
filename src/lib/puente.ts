@@ -13,7 +13,7 @@ import { purgarSolicitudes, type Solicitud } from './solicitudes'
 // va por postMessage y se guarda aquí para que sobreviva a recargar.
 
 export interface VacantePuente { puesto: Puesto; plazas: number; sueldoVisible: boolean; cubierta?: boolean }
-export interface ProcesoPuente { nombre: string; puestoId: string; etapa: string; rechazado: boolean; /** Rechazo sin sugerencias (no recontratable o lista negra). */ vetado?: boolean; fechas: Record<string, string>; docs: Record<string, string>; entrevista?: { fecha: string; hora: string; lugar: string; estado: 'agendada' | 'aceptada'; resultado?: 'paso' }; oferta?: { sueldo: number; inicio: string } }
+export interface ProcesoPuente { /** Id del candidato en People: para lo que viene de Chamba es el id de la postulación (`s-…`). */ id?: string; nombre: string; puestoId: string; etapa: string; rechazado: boolean; /** Rechazo sin sugerencias (no recontratable o lista negra). */ vetado?: boolean; fechas: Record<string, string>; docs: Record<string, string>; entrevista?: { fecha: string; hora: string; lugar: string; estado: 'agendada' | 'aceptada'; resultado?: 'paso' }; oferta?: { sueldo: number; inicio: string } }
 /** `vetado`: no recontratable. No se le invita a volver a postularse (tampoco se le dice el porqué). */
 export interface BajaPuente { nombre: string; tipo: 'baja' | 'salida'; motivo: string; vetado?: boolean }
 export interface InvitacionPuente { id: string; telefono: string; nombre: string; puestoId: string }
@@ -113,10 +113,18 @@ const ETAPAS: Record<string, Paso> = {
 }
 export const etapaDeLaWeb = (e: string): Paso | undefined => ETAPAS[e] as (EtapaSeleccion | Paso | undefined)
 
-/** El proceso de la web que corresponde a esta persona y vacante, si RH ya lo movió. */
-export const procesoWeb = (nombre: string, puestoId: string) => {
-  const n = nombre.trim().toLowerCase()
-  return procesosDeLaWeb().find(p => p.puestoId === puestoId && p.nombre.trim().toLowerCase() === n)
+/**
+ * El proceso de la web que corresponde a este proceso, si RH ya lo movió. Se busca por id (el de la
+ * postulación): dos personas con el mismo nombre no deben verse una a la otra. Solo si la web no
+ * manda ids (versión vieja) o es un proceso que RH ya tenía, se cae al nombre y la vacante.
+ */
+export const procesoWeb = (c: { id: string; nombre: string; puesto?: string }) => {
+  const web = procesosDeLaWeb()
+  const porId = web.find(p => p.id === c.id)
+  if (porId) return porId
+  if (c.id.startsWith('s-') && web.some(p => p.id)) return undefined
+  const n = c.nombre.trim().toLowerCase()
+  return web.find(p => p.puestoId === (c.puesto ?? '') && p.nombre.trim().toLowerCase() === n)
 }
 
 /** Si RH dio de baja (o ya inició la salida) a esta persona en la web. */

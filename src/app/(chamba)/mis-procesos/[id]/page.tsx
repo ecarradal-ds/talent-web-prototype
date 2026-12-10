@@ -64,7 +64,7 @@ export default function ProcesoPage() {
   // Si alguien movió la etapa desde el prototipo, el cierre que traía el dato deja de aplicar.
   const rechazo = forzada && cerrado === rechazoDe(c) ? undefined : cerrado
   // Lo que se le ofrece es lo que RH mandó en la web (sueldo y fecha de inicio); el resto sale del puesto.
-  const deRH = procesoWeb(c.nombre, c.puesto ?? '')?.oferta
+  const deRH = procesoWeb(c)?.oferta
   const base = c.etapa === 'oferta' && !respuesta ? ofertaDe(c) : null
   // No se le puede pedir que conteste después del día en que empezaría.
   const oferta = base && deRH
@@ -81,16 +81,16 @@ export default function ProcesoPage() {
   const haciaDonde = seVa && seVa.etapa !== 'contratado'
     ? puestos.find(p => p.id === seVa.puesto)?.nombre
     : undefined
-  const entrevistaWeb = procesoWeb(c.nombre, c.puesto ?? '')?.entrevista
+  const entrevistaWeb = procesoWeb(c)?.entrevista
   // Si RH ya marcó que pasó la prueba, ese paso se cumple aunque la oferta todavía no salga.
   const pasoPrueba = c.etapa === 'entrevista' && entrevistaWeb?.resultado === 'paso'
-  const web = procesoWeb(c.nombre, c.puesto ?? '')
+  const web = procesoWeb(c)
   const todos = pasosDe(c, web?.fechas).map(p => pasoPrueba && p.etapa === 'entrevista' ? { ...p, cumplido: true, texto: 'Pasaste tu entrevista y pruebas' } : p)
   const pasos = rechazo ? todos.filter(p => p.cumplido) : todos
   // Ya mandó sus documentos y RH aún no los aprueba: ese paso queda «pendiente de aprobación».
   const documentosEnviados = Boolean(entregaDe(entregas, c.id).enviado)
   // Lo que RH agendó de la entrevista y si la persona ya la aceptó.
-  const entrevista = procesoWeb(c.nombre, c.puesto ?? '')?.entrevista
+  const entrevista = procesoWeb(c)?.entrevista
   const aceptoEntrevista = Boolean(entrevista) && (entrevista!.estado === 'aceptada' || yaAcepto(aceptadas, c.id, claveEntrevista(entrevista!)))
   /** Un paso en el que el proceso está parado esperando algo: dice qué, en vez de «todavía no pasa». */
   const enCurso = (etapa: string, cumplido: boolean): { texto: string; nota: string } | undefined => {
@@ -209,7 +209,7 @@ export default function ProcesoPage() {
             <TuPrimerDia c={c} />
           ) : c.etapa === 'documentos' ? (
             <TusDocumentos c={c} />
-          ) : c.etapa === 'entrevista' && procesoWeb(c.nombre, c.puesto ?? '')?.entrevista ? (
+          ) : c.etapa === 'entrevista' && procesoWeb(c)?.entrevista ? (
             <TuEntrevista c={c} />
           ) : (
             <Card padding="md" className="mt-4 flex gap-3">
