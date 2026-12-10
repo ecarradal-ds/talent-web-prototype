@@ -198,7 +198,7 @@ export function useCierres(procesos: Proceso[]) {
     // A quien no se quiere de vuelta (no recontratable o lista negra) solo se le agradece: sin sugerencias.
     if (procesoWeb(p)?.vetado) {
       return {
-        fecha: hoy(),
+        fecha: procesoWeb(p)?.cerrado ?? hoy(),
         mensaje: 'Esta vez no seguimos con tu proceso. Gracias por el tiempo que nos diste.',
         sinSugerencias: true,
         quien: 'nosotros',
@@ -207,7 +207,7 @@ export function useCierres(procesos: Proceso[]) {
     }
     if (procesoWeb(p)?.rechazado) {
       return {
-        fecha: hoy(),
+        fecha: procesoWeb(p)?.cerrado ?? hoy(),
         mensaje: 'Esta vez no quedaste seleccionado. Gracias por todo el tiempo que nos diste: de verdad lo valoramos.',
         sugerencia: 'Tu perfil se queda con nosotros. Puedes postularte a otra vacante cuando quieras.',
         quien: 'nosotros',

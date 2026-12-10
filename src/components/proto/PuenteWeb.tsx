@@ -50,7 +50,9 @@ function armar() {
       'docs-puesto': !puesto || documentosDelPuesto(puesto).every(x => tiene(x.id)),
     }
   }
-  return { solicitudes, ofertas, entrevistas, documentos: { envios, archivos }, ingreso }
+  // Dudas sobre la oferta: RH las ve en el panel de la persona.
+  const preguntas = leer<{ id: string; texto: string; fecha: string }[]>('chamba-preguntas', [])
+  return { solicitudes, ofertas, entrevistas, documentos: { envios, archivos }, ingreso, preguntas }
 }
 
 /**

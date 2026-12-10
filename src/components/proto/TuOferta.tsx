@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarCheck, Check, Clock, Gift, MapPin, Wallet, X } from 'lucide-react'
+import { CalendarCheck, Check, Clock, Gift, HelpCircle, MapPin, Wallet, X } from 'lucide-react'
 import { Button, Card, Dialog, DialogContent, DialogTitle, Separator, Textarea } from '@/components/ds'
 import { Escuchar } from '@/components/proto/Escuchar'
 import { contestarOferta, MOTIVOS } from '@/lib/ofertas'
@@ -83,7 +83,7 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
             Le mandamos tu pregunta a quien lleva tu proceso
           </p>
           <p className="text-base text-slate-700 dark:text-slate-200">
-            Su respuesta te llega aquí, en tu proceso. Mientras, tu oferta sigue en pie.
+            Quien lleva tu proceso la ve y te llama para resolverla. Mientras, tu oferta sigue en pie.
           </p>
           {mandadas.map((p, i) => (
             <p key={i} className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -108,7 +108,7 @@ function dicha(o: Oferta) {
     `Empiezas el ${fecha(o.inicio)}.`,
   ]
   if (o.activos.length > 0) partes.push(`Te damos ${o.activos.join(', ')}, más prestaciones de ley.`)
-  partes.push(`Contéstanos antes del ${fecha(o.limite)}. Si tienes una duda, pregúntanos.`)
+  partes.push(`Contéstanos antes del ${fecha(o.limite)}. Si tienes una duda, toca «Tengo una duda antes de contestar».`)
   return partes.join(' ')
 }
 
@@ -128,6 +128,15 @@ export function RespuestaOferta({ id }: { id: string }) {
   return (
     <>
       <div data-pie className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+        {/* Preguntar no es decir que no: va aparte de las dos respuestas, como acción secundaria. */}
+        <button
+          type="button"
+          onClick={() => setDudando(true)}
+          className="flex cursor-pointer items-center justify-center gap-1.5 self-center rounded-md px-2 py-1 text-sm font-medium text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:text-blue-400"
+        >
+          <HelpCircle className="h-4 w-4" aria-hidden="true" />
+          Tengo una duda antes de contestar
+        </button>
         <div className="flex gap-2">
         <Button
           variant="ghost"
