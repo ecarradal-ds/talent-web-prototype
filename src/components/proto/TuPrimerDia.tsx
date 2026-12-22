@@ -7,7 +7,6 @@ import { archivoDe, useEntregas } from '@/lib/documentos'
 import { usePerfil } from '@/lib/perfil'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
 import { documentosExtras } from '@/data/documentos'
-import { rfcCompleto } from '@/lib/identidad'
 import { puestos } from '@/data/personas'
 import type { Proceso } from '@/data/procesos'
 
@@ -23,11 +22,9 @@ export function TuPrimerDia({ c }: { c: Proceso }) {
 
   const puesto = puestos.find(p => p.id === c.puesto)
   const docs = puesto ? documentosExtras(puesto) : []
-  const conRfc = docs.some(d => d.id === 'csf')
   const lista = queFaltaParaEntrar(datosIngreso(ingresos, c.id), {
-    // El RFC cuenta con los documentos: va junto a la constancia fiscal (CH-14).
-    listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length + (conRfc && rfcCompleto(perfil.rfc) ? 1 : 0),
-    total: docs.length + (conRfc ? 1 : 0),
+    listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length,
+    total: docs.length,
   }, { selfie: Boolean(perfil.selfie), correo: Boolean(perfil.correo && perfil.correoValidado) })
   const faltan = cuantoFalta(lista)
   const listos = lista.length - faltan

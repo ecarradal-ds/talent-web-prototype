@@ -9,7 +9,7 @@ const hoy = () => new Date().toISOString().slice(0, 10)
 
 /**
  * La constancia de situación fiscal, que se valida con el SAT leyendo su QR (en el prototipo, simulado). Se pide
- * con el RFC hasta el ingreso, a quien ya se va a contratar (CH-14): así no se consulta al SAT por cada postulante.
+ * hasta el ingreso (de ahí sale su RFC: no se le pide escribirlo), a quien ya se va a contratar (CH-14): así no se consulta al SAT por cada postulante.
  * En el perfil es opcional («Valida tu identidad y destaca con RH»); si ya la validó ahí, el ingreso no la vuelve a
  * pedir y sale lista.
  */
@@ -31,7 +31,7 @@ export function ConstanciaSat({ opcional = false }: { opcional?: boolean }) {
     return (
       <p role="status" className="flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
         <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <span><strong className="font-semibold">Identidad verificada con el SAT.</strong> {opcional ? 'Destacas con RH, y el día de tu ingreso ya no te la pedimos.' : 'Ya no tienes que hacer nada más con tu constancia.'}</span>
+        <span><strong className="font-semibold">Identidad verificada con el SAT.</strong> {opcional ? 'Destacas con RH, y el día de tu ingreso ya no te la pedimos.' : 'Tu RFC salió de tu constancia: no tienes que escribirlo.'}</span>
       </p>
     )
   }

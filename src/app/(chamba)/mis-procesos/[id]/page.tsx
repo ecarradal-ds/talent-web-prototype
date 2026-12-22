@@ -14,14 +14,13 @@ import { useUsuario } from '@/context/UsuarioContext'
 import { explicaEtapa, nombreEtapa, varianteEtapa } from '@/data/usuario'
 import { bajaDe, procesoWeb } from '@/lib/puente'
 import { estadoIdentidad } from '@/lib/identidad'
-import { usePerfil } from '@/lib/perfil'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { respuestaDe, useRespuestas } from '@/lib/ofertas'
 import { cambioHacia, esCambioDePuesto, puestoQueDeja, useCierres, useProcesosVivos, useQuedadas } from '@/lib/cierre'
 import { TuOferta } from '@/components/proto/TuOferta'
 import { TusDocumentos } from '@/components/proto/TusDocumentos'
 import { TuEntrevista } from '@/components/proto/TuEntrevista'
-import { claveEntrevista, useEntrevistasAceptadas, yaAcepto } from '@/lib/entrevistas'
+import { claveEntrevista, pidioOtraFecha, useEntrevistasAceptadas, usePideOtraFecha, yaAcepto } from '@/lib/entrevistas'
 import { TuPrimerDia } from '@/components/proto/TuPrimerDia'
 import { VacantesParecidas } from '@/components/proto/VacantesParecidas'
 import { etapaForzada, useEtapas } from '@/lib/etapas'
@@ -44,7 +43,7 @@ export default function ProcesoPage() {
   const cierreDe = useCierres(procesos)
   const entregas = useEntregas()
   const aceptadas = useEntrevistasAceptadas()
-  const perfil = usePerfil()
+  const pedidas = usePideOtraFecha()
   const c = procesos.find(x => x.id === id)
 
   if (!c) {
@@ -70,9 +69,8 @@ export default function ProcesoPage() {
   // Lo que se le ofrece es lo que RH mandó en la web (sueldo y fecha de inicio); el resto sale del puesto.
   const deRH = procesoWeb(c)?.oferta
   const base = c.etapa === 'oferta' && !respuesta ? ofertaDe(c) : null
-  // No se le puede pedir que conteste después del día en que empezaría.
   const oferta = base && deRH
-    ? { ...base, sueldo: deRH.sueldo, inicio: deRH.inicio, limite: base.limite < deRH.inicio ? base.limite : deRH.inicio }
+    ? { ...base, sueldo: deRH.sueldo, inicio: deRH.inicio, limite: deRH.limite }
     : base
 
   // Al quedar, lo que sigue es dejar listo su ingreso; después, firmar en la sede (va dentro del paso «Ingreso»).
@@ -90,9 +88,8 @@ export default function ProcesoPage() {
   const web = procesoWeb(c)
   // Ya mandó sus documentos y RH aún no los aprueba: ese paso queda «pendiente de aprobación».
   const documentosEnviados = Boolean(entregaDe(entregas, c.id).enviado)
-  // Su identidad quedó verificada: RH la aprobó en People (M-23) o pasó sola porque su INE y su CURP coinciden y no
-  // hay alerta (K-05). En los dos casos ya no espera a nadie: lo que sigue es su entrevista.
-  const identidadValidada = estadoIdentidad({ web, enviado: documentosEnviados, curp: perfil.curp }) === 'verificada'
+  // RH ya aprobó su INE en People: lo que sigue es su entrevista.
+  const identidadValidada = estadoIdentidad({ web, enviado: documentosEnviados }) === 'verificada'
   const todos = pasosDe(c, web?.fechas).map(p => {
     if (pasoPrueba && p.etapa === 'entrevista') return { ...p, cumplido: true, texto: 'Pasaste tu entrevista y pruebas' }
     // Aprobada aunque RH todavía no la pase a entrevista: ese paso ya se cumplió.
@@ -100,24 +97,25 @@ export default function ProcesoPage() {
     // Si el proceso se cerró en esta etapa, lo que sí hizo cuenta: su línea de tiempo llega hasta ahí.
     if (rechazo && !p.cumplido && p.etapa === c.etapa) {
       if (p.etapa === 'entrevista' && web?.entrevista?.estado === 'aceptada') return { ...p, cumplido: true, texto: 'Hiciste tu entrevista y pruebas', fecha: web.entrevista.fecha }
-      if (p.etapa === 'documentos' && documentosEnviados) return { ...p, cumplido: true, texto: 'Mandaste tus datos de identidad', fecha: entregaDe(entregas, c.id).enviado?.slice(0, 10) }
+      if (p.etapa === 'documentos' && documentosEnviados) return { ...p, cumplido: true, texto: 'Mandaste tu INE', fecha: entregaDe(entregas, c.id).enviado?.slice(0, 10) }
     }
     return p
   })
   const pasos = rechazo ? todos.filter(p => p.cumplido) : todos
   // Lo que RH agendó de la entrevista y si la persona ya la aceptó.
   const entrevista = procesoWeb(c)?.entrevista
-  const aceptoEntrevista = Boolean(entrevista) && (entrevista!.estado === 'aceptada' || yaAcepto(aceptadas, c.id, claveEntrevista(entrevista!)))
+  const pideOtra = Boolean(entrevista) && pidioOtraFecha(pedidas, c.id, entrevista!)
+  const aceptoEntrevista = Boolean(entrevista) && !pideOtra && (entrevista!.estado === 'aceptada' || yaAcepto(aceptadas, c.id, claveEntrevista(entrevista!)))
   /** Un paso en el que el proceso está parado esperando algo: dice qué, en vez de «todavía no pasa». */
   const enCurso = (etapa: string, cumplido: boolean): { texto: string; nota: string } | undefined => {
     if (cumplido || c.etapa !== etapa) return undefined
     // Lo pasaron a «Llamada»: todavía no le llaman (M-18). «Tuviste tu llamada» sale hasta que RH la pasa al siguiente paso.
     if (etapa === 'contactado') return { texto: 'Espera nuestra llamada', nota: 'RH te va a llamar en estos días. Ten tu celular a la mano.' }
-    if (etapa === 'documentos' && web?.docs?.ine === 'revisar') return { texto: 'Corrige tus datos', nota: 'RH te pidió revisar tu CURP o tu INE' }
-    // Solo llega aquí si no pasó sola: hay algo que RH tiene que ver a mano.
-    if (etapa === 'documentos' && documentosEnviados) return { texto: 'Revisando tu identidad', nota: 'RH revisa tus datos. Si hay que corregir algo, te avisamos aquí' }
+    if (etapa === 'documentos' && web?.docs?.ine === 'revisar') return { texto: 'Manda otra foto de tu INE', nota: 'RH te pidió corregirla' }
+    if (etapa === 'documentos' && documentosEnviados) return { texto: 'Revisando tu identidad', nota: 'RH revisa tu INE. Si hay que corregir algo, te avisamos aquí' }
     if (etapa === 'entrevista') {
       if (!entrevista) return { texto: 'Esperando tu entrevista', nota: 'RH te la va a agendar' }
+      if (pideOtra) return { texto: 'Esperando otra fecha para tu entrevista', nota: 'RH te manda otra propuesta' }
       if (!aceptoEntrevista) return { texto: 'Esperando que aceptes tu entrevista', nota: 'Confirma aquí abajo que puedes ir' }
       return { texto: 'Entrevista confirmada, esperando resultado', nota: 'RH te avisa cómo te fue' }
     }
@@ -131,14 +129,14 @@ export default function ProcesoPage() {
   const accionDelPaso = (etapa: Paso): React.ReactNode => {
     if (rechazo || etapa !== pasoVisible(c.etapa)) return null
     if (etapa === 'documentos' && identidadValidada) {
-      // Verificada (pasó sola o la aprobó RH) y todavía no tiene entrevista: se le dice, en vez de «estamos revisando» (M-23, K-05).
+      // Verificada y todavía no tiene entrevista: se le dice, en vez de «estamos revisando» (M-23, K-05).
       return (
         <Card padding="md" className="mt-4 flex items-start gap-3">
           <ShieldCheck className="mt-0.5 w-5 h-5 shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-base font-semibold text-slate-900 dark:text-slate-100">Identidad verificada</p>
             <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
-              Tu INE y tu CURP coinciden. Lo que sigue es tu entrevista: te avisamos aquí cuando la agenden.
+              RH ya revisó tu INE. Lo que sigue es tu entrevista: te avisamos aquí cuando la agenden.
             </p>
           </div>
         </Card>
@@ -323,7 +321,7 @@ export default function ProcesoPage() {
                   {/* Si el paso trae su acción, la tarjeta ya dice qué hacer: no se repite «Todavía no pasa». */}
                   {(paso.fecha || paso.cumplido || !accion) && (
                     <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                      {paso.fecha ? fecha(paso.fecha) : pasoPrueba && paso.etapa === 'entrevista' ? 'RH te prepara tu oferta' : validada ? 'Tu INE y tu CURP coinciden' : paso.cumplido ? 'Listo' : enCurso(paso.etapa, paso.cumplido)?.nota ?? 'Todavía no pasa'}
+                      {paso.fecha ? fecha(paso.fecha) : pasoPrueba && paso.etapa === 'entrevista' ? 'RH te prepara tu oferta' : validada ? 'RH ya revisó tu INE' : paso.cumplido ? 'Listo' : enCurso(paso.etapa, paso.cumplido)?.nota ?? 'Todavía no pasa'}
                     </p>
                   )}
                   {accion}

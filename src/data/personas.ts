@@ -6,7 +6,7 @@ import { alDia } from '@/lib/fechasDemo'
 export interface Puesto {
   id: string; nombre: string; cliente: string; sede: string; departamento: string; vertical: string
   empresa: string; centroCosto: string; horario: string; hcAutorizado: number; hcOcupado: number
-  sueldoBase: number; negociable: boolean; tthObjetivo: number; reportaA?: string
+  sueldoBase: number; negociable: boolean; /** Lo más que paga, si el sueldo es un rango. */ sueldoMax?: number; tthObjetivo: number; reportaA?: string
   documentos: string[]; requisitos: string[]; /** Habilidades que pide la vacante (texto libre): la persona dice cuánto tiempo lleva en cada una. */ habilidades?: string[]; /** Años mínimos que pide RH en cada habilidad (por nombre). Sin dato: solo se pide la habilidad. */ habilidadesAnios?: Record<string, number>; /** Equipo que necesita la persona para su trabajo (se entrega al ingresar). */
   activos: string[]; abierto: boolean
 }

@@ -6,7 +6,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Ba
 import { escolaridades } from '@/data/catalogos'
 import { guardarCorreo, VerificarCorreo } from '@/components/proto/VerificarCorreo'
 import { SubirDocumento } from '@/components/proto/SubirDocumento'
-import { TuIdentidad, TuRfc } from '@/components/proto/TuIdentidad'
 import { TuSelfie } from '@/components/proto/TuSelfie'
 import { ConstanciaSat } from '@/components/proto/ConstanciaSat'
 import { GrabarVoz, SubirArchivo } from '@/components/proto/MiExperiencia'
@@ -80,7 +79,7 @@ export function MisDatos() {
   const validado = Boolean(perfil.correo && perfil.correoValidado)
 
   // CH-22: arriba solo lo que ayuda a encontrarle chamba (dónde vive, su experiencia, escolaridad, días y turnos).
-  // Lo demás —correo, selfie, CURP, RFC y documentos— va plegado en «Adelanta tus papeles». Se abre solo cuando ya
+  // Lo demás —correo, selfie y documentos— va plegado en «Adelanta tus papeles». Se abre solo cuando ya
   // quedó en una vacante, porque ahí sí se los pedimos; antes, la persona decide si lo abre.
   const [papelesAbiertos, setPapelesAbiertos] = useState<boolean | null>(null)
   const abierto = papelesAbiertos ?? Boolean(vistoBueno)
@@ -233,10 +232,6 @@ export function MisDatos() {
 
             {/* La selfie: opcional aquí (sube su match); obligatoria para cerrar el ingreso. Es la misma foto. */}
             <TuSelfie obligatoria={Boolean(vistoBueno)} />
-            {/* Aquí también corrige su CURP, si RH se lo pidió o se equivocó al escribirla. */}
-            <div className="mt-3">
-              <TuIdentidad />
-            </div>
             <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
               <span className="font-semibold text-slate-900 dark:text-slate-100">{subidos}</span> de {base.length} documentos
             </p>
@@ -244,13 +239,12 @@ export function MisDatos() {
               {base.map(d => (
                 <div key={d.id} className="flex flex-col gap-2">
                   {/*
-                    La constancia fiscal con su RFC (CH-14): se piden en el ingreso. Si la valida aquí con el SAT,
+                    La constancia fiscal (de ahí sale su RFC): se pide en el ingreso. Si la valida aquí con el SAT,
                     el ingreso ya no se la pide. Antes de quedar, es lo que la hace destacar con RH.
                   */}
                   {d.id === 'csf' && !vistoBueno && (
                     <p className="text-base font-semibold text-slate-900 dark:text-slate-100">Valida tu identidad y destaca con RH</p>
                   )}
-                  {d.id === 'csf' && <TuRfc />}
                   <SubirDocumento
                     doc={d}
                     archivo={entrega.archivos[d.id]}

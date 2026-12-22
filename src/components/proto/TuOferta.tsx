@@ -42,7 +42,7 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
         </div>
 
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-base text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
-          Contéstanos antes del {fecha(oferta.limite)}. Si no puedes, también dinos: no pasa nada.
+          {oferta.limite ? `Puedes responder hasta el ${fecha(oferta.limite)}.` : 'Responde tu oferta.'} Si no puedes, también dinos: no pasa nada.
         </p>
 
         {/* Las respuestas van arriba, dentro de la oferta, como todas las acciones de su proceso (M-21, M-24). */}

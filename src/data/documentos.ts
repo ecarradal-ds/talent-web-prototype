@@ -8,11 +8,11 @@ import type { Puesto } from './personas'
 /** Qué es y de dónde se saca, en un renglón. */
 export const comoConseguirlo: Record<string, string> = {
   'cert-montacargas': 'Te lo da el curso de operador de montacargas. Si no lo tienes, avísale a RH.',
-  ine: 'Tu credencial para votar, de los dos lados y que se lea. Con ella revisamos tu CURP.',
+  ine: 'Tu credencial para votar, de los dos lados y que se lea bien tu nombre.',
   curp: 'La hoja de tu CURP. Se baja gratis de la página del gobierno.',
   csf: 'Tu constancia de situación fiscal, la que trae el código QR. Se baja del SAT con tu RFC y contraseña.',
   nss: 'Tu número de seguridad social. Se baja de la página del IMSS.',
-  domicilio: 'Un recibo de luz, agua o teléfono de los últimos tres meses.',
+  domicilio: 'Un recibo de luz, agua o teléfono de los últimos tres meses. De ahí sale tu domicilio.',
   cuenta: 'La carátula de tu estado de cuenta, donde se vea tu CLABE.',
   acta: 'Tu acta de nacimiento. Sirve la que se baja de internet.',
   licencia: 'Tu licencia de conducir vigente.',
@@ -26,8 +26,8 @@ export const paraQue: Record<string, string> = {
 }
 
 /**
- * Lo único que se pide para pasar a entrevista (D-37, CH-14): la foto de su INE (se lee con OCR), junto con su CURP
- * escrita. El RFC y la constancia fiscal se piden al contratar (ahí se lee su QR en el SAT), con el acta, el
+ * Lo único que se pide para pasar a entrevista (D-37, CH-14): la foto de su INE (RH la revisa a mano). La CURP viene en ella.
+ * La constancia fiscal, de donde sale su RFC, se pide al contratar (ahí se lee su QR en el SAT), con el acta, el
  * comprobante, el NSS y la cuenta.
  */
 export function documentosEsenciales(): TipoDocumento[] {

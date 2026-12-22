@@ -75,7 +75,6 @@ function TomarSelfie({ cerrar, listo }: { cerrar: () => void; listo: (foto: stri
   const [sinCamara, setSinCamara] = useState(false)
   const [foto, setFoto] = useState('')
   const [fallas, setFallas] = useState<CondicionSelfie[]>([])
-  const [intentos, setIntentos] = useState(0)
   // La foto tal como salió de la cámara, para revisarla al picar «Verificar foto».
   const lienzo = useRef<CanvasRenderingContext2D | null>(null)
 
@@ -96,14 +95,12 @@ function TomarSelfie({ cerrar, listo }: { cerrar: () => void; listo: (foto: stri
       flujo.current = s
       if (video.current) { video.current.srcObject = s; await video.current.play().catch(() => {}) }
     } catch {
-      // Sin cámara (o sin permiso) el prototipo simula: el primer intento sale mal para que se vea el aviso.
+      // Sin cámara (o sin permiso) el prototipo simula la foto.
       setSinCamara(true)
     }
   }
 
   const tomar = () => {
-    const n = intentos + 1
-    setIntentos(n)
     if (sinCamara || !video.current) {
       setFoto(selfieDeMuestra())
       lienzo.current = null
@@ -127,9 +124,9 @@ function TomarSelfie({ cerrar, listo }: { cerrar: () => void; listo: (foto: stri
     setPaso('tomada')
   }
 
-  /** «Verificar foto»: corre la revisión. Sin cámara se simula: el primer intento sale mal para que se vea el aviso. */
+  /** «Verificar foto»: corre la revisión. Sin cámara, la foto simulada siempre pasa. */
   const verificar = () => {
-    setFallas(lienzo.current ? revisarFoto(lienzo.current, ANCHO, ALTO) : intentos === 1 ? ['luz', 'accesorios'] : [])
+    setFallas(lienzo.current ? revisarFoto(lienzo.current, ANCHO, ALTO) : [])
     setPaso('revisada')
   }
 

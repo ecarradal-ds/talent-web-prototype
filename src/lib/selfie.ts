@@ -9,11 +9,11 @@
  * Al tomarla, la persona pica «Verificar foto» y se le dice «Tu foto cumple» o qué arreglar (M-27). Qué se revisa:
  *
  * Solo, al tomarla (ya en el prototipo, con los pixeles de la foto, `revisarFoto`):
- * - Luz: la cara (el centro del óvalo) no está oscura ni a contraluz.
- * - Fondo: las orillas, fuera del óvalo, son de un solo color.
+ * - Que no salga negra (cámara tapada o sin nada de luz). Es lo único que la detiene.
  * - Que sea en vivo y no de la galería: solo se puede tomar con la cámara frontal (no hay botón de subir).
  *
  * Necesita un detector de rostro en el producto (aquí se da por bueno):
+ * - Buena luz, sin contraluz, y fondo de un solo color.
  * - De frente, con la cara completa y dentro del óvalo (una sola cara).
  * - Sin lentes, gorra, cubrebocas ni audífonos.
  * - Persona en vivo, no foto de una foto ni pantalla (prueba de vida: parpadeo o giro).
@@ -46,29 +46,15 @@ export const ALTO = 450
 const luz = (d: Uint8ClampedArray, i: number) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
 
 /**
- * Revisa luz y fondo de la foto. Luz: el brillo promedio de la cara (el centro) no puede ser muy bajo, ni
- * mucho menor que el del fondo (contraluz). Fondo: las orillas, fuera del óvalo, deben ser parejas.
+ * Revisión muy ligera, a propósito: en el prototipo casi toda foto pasa. Solo se rechaza la que sale negra (cámara
+ * tapada o sin nada de luz). Fondo, contraluz y accesorios se le dicen antes como consejo; en el producto los revisa
+ * el detector de rostro.
  */
 export function revisarFoto(ctx: CanvasRenderingContext2D, w: number, h: number): CondicionSelfie[] {
   const { data } = ctx.getImageData(0, 0, w, h)
-  let cara = 0, nCara = 0
-  const orillas: number[] = []
-  for (let y = 0; y < h; y += 3) {
-    for (let x = 0; x < w; x += 3) {
-      const i = (y * w + x) * 4
-      const v = luz(data, i)
-      const dx = (x - w / 2) / (w * 0.3), dy = (y - h * 0.45) / (h * 0.3)
-      if (dx * dx + dy * dy < 1) { cara += v; nCara++ }
-      else if (x < w * 0.12 || x > w * 0.88 || y < h * 0.1) orillas.push(v)
-    }
-  }
-  const promCara = nCara ? cara / nCara : 0
-  const promFondo = orillas.reduce((a, b) => a + b, 0) / (orillas.length || 1)
-  const desv = Math.sqrt(orillas.reduce((a, b) => a + (b - promFondo) ** 2, 0) / (orillas.length || 1))
-  const fallas: CondicionSelfie[] = []
-  if (promCara < 70 || promFondo - promCara > 60) fallas.push('luz')
-  if (desv > 40) fallas.push('fondo')
-  return fallas
+  let suma = 0, n = 0
+  for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) { suma += luz(data, (y * w + x) * 4); n++ }
+  return n && suma / n < 15 ? ['luz'] : []
 }
 
 /**

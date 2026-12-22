@@ -52,7 +52,7 @@ const diasPorEtapa: Record<Paso, number> = {
 const queFue: Record<Paso, string> = {
   'nuevo': 'Mandaste tu solicitud',
   'contactado': 'Tuviste tu llamada con RH',
-  // Al pasar la verificación, su identidad ya quedó verificada: sola o por RH (M-23, K-05).
+  // Al pasar la verificación, RH ya aprobó su INE.
   'documentos': 'Identidad verificada',
   'entrevista': 'Hiciste tu entrevista y pruebas',
   'pruebas': 'Hiciste la prueba psicométrica y de habilidades',
@@ -153,9 +153,10 @@ export interface Oferta {
   horario: string
   /** Lo que se le entrega al entrar. */
   activos: string[]
-  /** Cuándo empezaría y hasta cuándo puede contestar. */
+  /** Cuándo empezaría. */
   inicio: string
-  limite: string
+  /** Hasta cuándo puede contestar, solo si RH puso fecha. */
+  limite?: string
 }
 
 export function ofertaDe(c: Proceso): Oferta | null {
@@ -171,7 +172,6 @@ export function ofertaDe(c: Proceso): Oferta | null {
     horario: h ? horarioDicho(h) : '—',
     activos: puesto.activos,
     inicio: suma(c.fecha, 21),
-    limite: suma(c.fecha, diasPorEtapa['oferta'] + 3),
   }
 }
 
@@ -248,18 +248,10 @@ export function proximoPaso(c: Proceso): ProximoPaso {
   }
 
   // Dos etapas le piden algo a ella, no a nosotros.
-  if (c.etapa === 'oferta') {
-    const limite = suma(c.fecha, diasPorEtapa['oferta'] + 3)
-    const momento = cuando(limite)
-    return {
-      texto: limite < hoyISO()
-        ? 'Contesta tu oferta, ya se pasó la fecha'
-        : momento.startsWith('el ')
-          ? `Contesta tu oferta antes d${momento}`
-          : `Contesta tu oferta ${momento}`,
-      pronto: true,
-    }
-  }
+  if (c.etapa === 'oferta') return { texto: 'Contesta tu oferta', pronto: true }
+  if (c.etapa === 'documentos') return { texto: 'Verifica tu identidad', pronto: true }
+  // El día y la hora los pone RH: no se inventan.
+  if (c.etapa === 'entrevista') return { texto: 'Tu entrevista: te avisamos el día aquí', pronto: false }
   // RH la pasó a «Llamada»: la llamada todavía no pasa (M-18).
   if (c.etapa === 'contactado') return { texto: 'Espera nuestra llamada', pronto: true }
   if (c.etapa === 'a-alta') {

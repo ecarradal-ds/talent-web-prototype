@@ -46,3 +46,40 @@ export function aceptarEntrevista(proceso: string, clave: string) {
 export const yaAcepto = (m: Record<string, string>, proceso: string, clave: string) => m[proceso] === clave
 
 export const useEntrevistasAceptadas = () => useSyncExternalStore(suscribir, leer, () => VACIO)
+
+// «No puedo en esa fecha»: a qué propuesta le contestó y cuándo sí puede. Cuando RH manda otra, deja de contar.
+export interface PideOtraFecha { clave: string; cuandoPuede?: string; ms: number }
+const CLAVE_OTRA = 'chamba-reagendar'
+const SIN_PEDIDOS: Record<string, PideOtraFecha> = {}
+let cacheOtra: { crudo: string | null; valor: Record<string, PideOtraFecha> } = { crudo: null, valor: SIN_PEDIDOS }
+
+function leerOtra(): Record<string, PideOtraFecha> {
+  let crudo: string | null = null
+  try { crudo = localStorage.getItem(CLAVE_OTRA) } catch { crudo = null }
+  if (crudo !== cacheOtra.crudo) {
+    let valor = SIN_PEDIDOS
+    try { const m = crudo ? JSON.parse(crudo) : null; if (m && typeof m === 'object' && !Array.isArray(m)) valor = m as Record<string, PideOtraFecha> } catch { valor = SIN_PEDIDOS }
+    cacheOtra = { crudo, valor }
+  }
+  return cacheOtra.valor
+}
+
+/** El mismo identificador que usa People: día, hora y cuándo la mandó RH (puede repetir día y hora). */
+export const clavePropuesta = (e: { fecha: string; hora: string; propuesta?: number }) => `${claveEntrevista(e)}|${e.propuesta ?? 0}`
+
+export function pedirOtraFecha(proceso: string, clave: string, cuandoPuede?: string) {
+  try {
+    localStorage.setItem(CLAVE_OTRA, JSON.stringify({ ...leerOtra(), [proceso]: { clave, cuandoPuede: cuandoPuede?.trim() || undefined, ms: Date.now() } }))
+    // Si ya la había aceptado, ese «Acepto» deja de contar.
+    const aceptadas = { ...leer() }
+    delete aceptadas[proceso]
+    localStorage.setItem(CLAVE, JSON.stringify(aceptadas))
+  } catch { /* modo privado */ }
+  oyentes.forEach(f => f())
+}
+
+export const usePideOtraFecha = () => useSyncExternalStore(suscribir, leerOtra, () => SIN_PEDIDOS)
+
+/** Si ya avisó que no puede en la fecha que está propuesta hoy. */
+export const pidioOtraFecha = (m: Record<string, PideOtraFecha>, proceso: string, e: { fecha: string; hora: string; propuesta?: number; estado?: string }) =>
+  e.estado === 'reagendar' || m[proceso]?.clave === clavePropuesta(e)

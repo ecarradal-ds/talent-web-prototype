@@ -191,7 +191,8 @@ Enseñar el sueldo también lo decide quien publica (`sueldoVisible` en esa mism
 **por omisión no se enseña**:
 
 - En la **tarjeta de la lista**, si va oculto no se dice nada: ni la cifra ni una etiqueta de
-  que no hay. Si se enseña, dice **«Hasta $9,200 al mes»**.
+  que no hay. Si se enseña, dice **«Hasta $9,200 al mes»** o el rango,
+  **«De $8,000 a $9,200 al mes»**. El audio lo lee en pesos mexicanos.
 - En el **detalle** siempre se dice algo: la cifra, o **«Sueldo: se platica en la
   entrevista»**. Callarlo ahí dejaría a la persona preguntándose.
 
@@ -240,16 +241,19 @@ abajo. Arriba solo queda el estado (proceso cerrado, «Ya trabajas en Daystore»
 mientras no le toca nada). Al pasar a «Llamada» dice «Espera nuestra llamada»; «Tuviste tu
 llamada con RH» sale hasta que RH la pasa al siguiente paso (M-18). 
 
-**La identidad que coincide pasa sola (K-05, prueba del 2026-12-18).** La verificación antes de la entrevista es
-solo **CURP + foto de su INE** (OCR); el RFC ya no se pide aquí (CH-14). Al mandarla, si la CURP está bien escrita y
-no hay alerta, el paso queda **«Identidad verificada»** («Tu INE y tu CURP coinciden. Lo que sigue es tu
-entrevista») sin esperar a RH; en People la etapa avanza sola. Si RH la aprueba a mano dice lo mismo. Solo si hay
-alerta dice «Revisando tu identidad». Quién decide: `estadoIdentidad` en `src/lib/identidad.ts` (lee
-`identidadValidada`, `docs.ine` y el flag opcional `identidadEnRevision` del puente).
+**La INE la revisa RH (2026-12-21).** Antes de la entrevista solo se pide la **foto de su INE**, sin CURP ni RFC. Al
+mandarla dice «Ya mandaste tu INE»; RH compara nombre y apellidos y la pasa, la rechaza o pide otra foto. Si pide
+otra, el paso dice «Manda otra foto de tu INE» con el motivo (`identidadMotivo` del puente). Quién decide:
+`estadoIdentidad` en `src/lib/identidad.ts`.
+
+**«No puedo en esa fecha»** en la entrevista: puede decir cuándo sí, el paso queda en «Pediste otra fecha» y RH le
+manda otra propuesta (`src/lib/entrevistas.ts`, clave `chamba-reagendar`).
+
+**Abre en Mis procesos** si tiene algo por hacer (`src/lib/queHacer.ts`, `AbrirEnMisProcesos.tsx`), solo al abrir la app.
 
 Cuando el proceso llega a la oferta, el paso «Oferta» trae **la oferta misma**
 (`src/components/proto/TuOferta.tsx`): puesto, sueldo, horario, dónde, cuándo empieza y qué
-se le entrega, con la fecha límite para contestar. **Siempre con cifra**: en una oferta el
+se le entrega. La fecha límite para contestar la pone RH y es opcional; sin ella solo dice que responda. **Siempre con cifra**: en una oferta el
 sueldo ya está decidido, así que ningún puesto llega aquí sin él. Sin bocina en el título (M-24).
 
 Arriba de la oferta, debajo de la fecha límite, las tres salidas:
@@ -278,10 +282,9 @@ cuántos lleva y el botón para subirlos. La pantalla
 dónde se saca —«La hoja de tu CURP. Se baja gratis de la página del gobierno»— y los
 delicados dicen para qué los queremos: «Solo la usamos para depositarte tu sueldo».
 
-**RFC y constancia fiscal hasta el ingreso (CH-14).** El RFC y la constancia de situación fiscal (validada con
-el SAT leyendo su QR) se piden solo aquí, a quien ya se va a contratar: así no se consulta al SAT por cada
-postulante. El RFC va en el mismo renglón que la constancia (`TuRfc` en `src/components/proto/TuIdentidad.tsx`) y
-cuenta en el avance del ingreso. Si ya los adelantó en su perfil y la constancia quedó validada, aquí salen listos.
+**Constancia fiscal hasta el ingreso (CH-14).** La constancia de situación fiscal (validada con
+el SAT leyendo su QR) se pide solo aquí, a quien ya se va a contratar: así no se consulta al SAT por cada
+postulante. El RFC no se escribe: sale de la constancia (2026-12-21). Si ya los adelantó en su perfil y la constancia quedó validada, aquí salen listos.
 
 Los **documentos base** —INE, CURP, NSS y constancia de situación fiscal— no se piden aquí:
 son de la persona, no del proceso, y viven en su perfil. Va en las dos direcciones: los suba
@@ -305,8 +308,8 @@ Cada documento se puede **tomar con la cámara**, y ese es el botón de arriba: 
 el archivo en el teléfono, trae el papel. La cámara sale con un **marco** y, al tomarla, le
 dice en el momento **«Se ve bien»** o **«No se ve bien»** con qué arreglar, en vez de que se
 entere tres días después de que la foto estaba cortada. La revisión es simulada
-(`src/components/proto/TomarFoto.tsx`): el primer intento sale mal a propósito para que se
-vea el aviso, y el segundo pasa.
+(`src/components/proto/TomarFoto.tsx`): pasa a la primera; solo rechaza una foto
+casi negra (2026-12-21, para que la prueba no se atore).
 
 Nada se sube: igual que con el CV, solo se queda el nombre del archivo.
 
@@ -330,7 +333,8 @@ dice para qué: «Solo la usamos para depositarte tu sueldo».
 y que ningún documento trae, con los **mismos catálogos** que allá (`src/data/ingreso.ts`):
 - **«Sobre ti»**: estado civil y escolaridad (la de su perfil ya viene elegida; carrera opcional si es licenciatura o posgrado).
 - **«Tu domicilio»**: formato estándar (calle, número exterior e interior, código postal, colonia, municipio o alcaldía,
-  estado; país México), «como viene en tu comprobante»; RH lo revisa contra él. La colonia de su perfil ya viene escrita.
+  estado; país México). No se captura de cero (2026-12-21): sube su comprobante, ve lo que se leyó (simulado) y elige
+  «Está bien» o «Corregir».
 - **Emergencia y beneficiario** en una sola pantalla, con «Es la misma persona» marcado; el celular de emergencia no puede ser el suyo.
 - **Cuenta**: el banco sale de los 3 primeros dígitos de la CLABE y se valida su dígito verificador; solo si el banco no se
   reconoce se elige de la lista.
@@ -374,7 +378,7 @@ dos. Cuando está completo, la invitación se va y queda «Tu perfil está compl
 
 **Mis datos más corto (CH-22).** Arriba solo lo que ayuda a encontrarle chamba: dónde vive, su
 experiencia (voz o CV) y en qué ha trabajado, escolaridad, días y turnos. Lo demás —correo,
-selfie, CURP, INE, NSS y la constancia fiscal con su RFC— va plegado en **«Adelanta tus papeles
+selfie, INE, la hoja de la CURP, NSS y la constancia fiscal— va plegado en **«Adelanta tus papeles
 (opcional)»**. Ahí la constancia dice «Valida tu identidad y destaca con RH»: si la valida con el
 SAT, el ingreso ya no se la pide. Al quedar en una vacante, el bloque se abre solo y se llama
 «Tus papeles para el ingreso».
