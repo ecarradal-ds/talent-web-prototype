@@ -10,10 +10,17 @@
 // Las claves que no son compartidas (sesión, tema, filtros) se quedan solo en este navegador.
 // Si dos personas cambian la misma clave casi al mismo tiempo no gana la última: cada navegador manda
 // su valor y la «base» de la que partió, y el servidor aplica solo lo que cambió (`src/lib/fusion.ts`).
+// Lo que no alcanzó a subir antes de cambiar de página (la base ya pesa más de lo que deja `keepalive`, y el
+// navegador corta el envío) se guarda aquí en el navegador y se sube al cargar la siguiente: no se pierde. Como no
+// se sabe si sí llegó, se rehace sobre lo que hay hoy en la base y, si alguien más cambió lo mismo después, gana lo suyo.
 // Este archivo es igual en People y en Chamba.
+
+import { fusionarTexto } from './fusion'
 
 const RUTA = '/api/estado'
 const CADA_MS = 2500
+/** Clave local (no compartida) con lo que quedó sin confirmar al salir de la página: valor y base de cada clave. */
+const SIN_SUBIR = 'sincronia-sin-subir'
 
 type Cambio = { clave: string; valor: string | null; v: number }
 
@@ -109,11 +116,28 @@ export function iniciarSincronia(esCompartida: (clave: string) => boolean): Prom
   removeOriginal = Storage.prototype.removeItem
 
   iniciada = (async () => {
+    // Lo que se quedó sin subir en la página anterior (valor y la base de la que partió).
+    let sinSubir: Record<string, { valor: string | null; base: string | null }> = {}
+    try { sinSubir = JSON.parse(localStorage.getItem(SIN_SUBIR) ?? '{}') } catch { /* nada guardado */ }
+    removeOriginal.call(localStorage, SIN_SUBIR)
+
     // Lo que este navegador tenga de antes en claves compartidas no cuenta: manda la base.
-    const locales = Object.keys(localStorage).filter(k => compartida(k))
+    const locales = Object.keys(localStorage).filter(k => compartida(k) && !(k in sinSubir))
     try {
       const enBase = new Set((await bajar(false)).map(c => c.clave))
       locales.filter(k => !enBase.has(k)).forEach(k => removeOriginal.call(localStorage, k))
+      // Se rehace lo que no subió sobre lo que hay hoy: quizá sí llegó y alguien lo cambió después, y eso no se pisa
+      // (por eso en la fusión «lo mío» es lo del servidor y lo recuperado es «lo suyo»).
+      for (const [clave, { valor, base }] of Object.entries(sinSubir)) {
+        if (!compartida(clave)) continue
+        const hoy = localStorage.getItem(clave)
+        const nuevo = valor === null || hoy === null ? valor : fusionarTexto(base, hoy, valor)
+        if (nuevo === hoy) continue
+        bases.set(clave, hoy)
+        pendientes.set(clave, nuevo)
+        if (nuevo === null) removeOriginal.call(localStorage, clave)
+        else setOriginal.call(localStorage, clave, nuevo)
+      }
     } catch {
       console.warn('[sincronía] No hay conexión con la API: el prototipo trabaja solo en este navegador.')
     }
@@ -130,7 +154,15 @@ export function iniciarSincronia(esCompartida: (clave: string) => boolean): Prom
     const ciclo = () => { bajar(true).catch(() => { /* se reintenta en la siguiente vuelta */ }) }
     setInterval(ciclo, CADA_MS)
     window.addEventListener('focus', ciclo)
-    window.addEventListener('pagehide', () => { if (pendientes.size) void subir() })
+    window.addEventListener('pagehide', () => {
+      // Lo que va subiendo o falta subir se guarda por si el navegador corta el envío al cambiar de página.
+      const claves = new Set([...pendientes.keys(), ...enVuelo])
+      if (!claves.size) return
+      const sinSubir = Object.fromEntries([...claves].map(k => [k, { valor: localStorage.getItem(k), base: bases.get(k) ?? null }]))
+      try { setOriginal.call(localStorage, SIN_SUBIR, JSON.stringify(sinSubir)) } catch { /* sin espacio: se intenta subir de todos modos */ }
+      if (pendientes.size) void subir()
+    })
+    if (pendientes.size) programar()
   })()
   return iniciada
 }

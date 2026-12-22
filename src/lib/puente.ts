@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { horarios, sedes } from '@/data/catalogos'
+import { horarioDicho, horarios, sedes } from '@/data/catalogos'
 import { candidatos, puestos, type EtapaSeleccion, type Puesto } from '@/data/personas'
 import type { Paso } from '@/data/procesos'
 import { vacantes, type Vacante } from '@/data/vacantes'
@@ -13,7 +13,9 @@ import { purgarSolicitudes, type Solicitud } from './solicitudes'
 // va por postMessage y se guarda aquí para que sobreviva a recargar.
 
 export interface VacantePuente { puesto: Puesto; plazas: number; sueldoVisible: boolean; cubierta?: boolean }
-export interface ProcesoPuente { /** Id del candidato en People: para lo que viene de Chamba es el id de la postulación (`s-…`). */ id?: string; nombre: string; puestoId: string; etapa: string; rechazado: boolean; /** Fecha real del cierre en People (aaaa-mm-dd). */ cerrado?: string; /** Rechazo sin sugerencias (no recontratable o lista negra). */ vetado?: boolean; fechas: Record<string, string>; docs: Record<string, string>; entrevista?: { fecha: string; hora: string; lugar: string; estado: 'agendada' | 'aceptada'; resultado?: 'paso' }; oferta?: { sueldo: number; inicio: string } }
+export interface ProcesoPuente { /** Id del candidato en People: para lo que viene de Chamba es el id de la postulación (`s-…`). */ id?: string; nombre: string; puestoId: string; etapa: string; rechazado: boolean; /** Fecha real del cierre en People (aaaa-mm-dd). */ cerrado?: string; /** Rechazo sin sugerencias (no recontratable o lista negra). */ vetado?: boolean; /** La persona decidió no seguir (lo registró RH). */ porLaPersona?: boolean; fechas: Record<string, string>; docs: Record<string, string>; entrevista?: { fecha: string; hora: string; lugar: string; estado: 'agendada' | 'aceptada'; resultado?: 'paso' }; oferta?: { sueldo: number; inicio: string }; /** Su identidad quedó verificada en People: la aprobó RH o pasó sola porque su INE y su CURP coinciden (M-23, K-05). */ identidadValidada?: boolean; /** K-05: People encontró una alerta (no coinciden, posible suplantación) y RH la revisa a mano. Sin esto, si su CURP está bien escrita, Chamba la da por verificada al mandarla. */ identidadEnRevision?: boolean; /** Lo que RH le pidió y sigue pendiente: sale como «Tienes una acción pendiente» (M-28, M-29, M-32). */ acciones?: AccionPuente[] }
+/** Mismo contrato que `people-management-prototype/src/features/puente/acciones.ts`. */
+export interface AccionPuente { id: string; tipo: 'corregir-documento' | 'actualizar-documento' | 'encuesta-salida'; documento?: string; nombreDocumento?: string; motivo?: string; preguntas?: string[] }
 /** `vetado`: no recontratable. No se le invita a volver a postularse (tampoco se le dice el porqué). */
 export interface BajaPuente { nombre: string; tipo: 'baja' | 'salida'; motivo: string; vetado?: boolean }
 export interface InvitacionPuente { id: string; telefono: string; nombre: string; puestoId: string }
@@ -76,7 +78,7 @@ function aplicar(r: ResumenPuente) {
       sede,
       plazas: v.plazas,
       postulados: candidatos.filter(c => c.puesto === v.puesto.id).length,
-      horario: h ? `${h.dias} · ${h.entrada} a ${h.salida}` : '—',
+      horario: h ? horarioDicho(h) : '—',
       publicada: vacantes.find(x => x.puesto.id === v.puesto.id)?.publicada ?? new Date().toISOString().slice(0, 10),
       sueldoVisible: v.sueldoVisible && v.puesto.sueldoBase > 0,
     })

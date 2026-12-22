@@ -17,21 +17,8 @@ export const clientes: Cliente[] = [
   { id: 'ds', nombre: 'Daystore (corporativo)', tipo: 'daystore' },
 ]
 
-export interface Sede {
-  id: string; nombre: string; codigoCoreBo: string; estado: string; municipio: string
-  clientes: string[]; lat: number; lng: number
-}
-export const sedes: Sede[] = [
-  { id: 'coacalco', nombre: 'COACALCO', codigoCoreBo: 'W-MEX-015', estado: 'Estado de México', municipio: 'Coacalco', clientes: ['turbo'], lat: 19.63, lng: -99.10 },
-  { id: 'mty-bat', nombre: 'MONTERREY BAT', codigoCoreBo: 'W-NLE-023', estado: 'Nuevo León', municipio: 'Monterrey', clientes: ['bat'], lat: 25.68, lng: -100.31 },
-  { id: 'tol-bat', nombre: 'TOLUCA BAT', codigoCoreBo: 'W-MEX-016', estado: 'Estado de México', municipio: 'Toluca', clientes: ['bat'], lat: 19.29, lng: -99.65 },
-  { id: 'almacen-ds', nombre: 'ALMACEN DS', codigoCoreBo: 'W-CDMX-035', estado: 'Ciudad de México', municipio: 'Azcapotzalco', clientes: ['ds', 'turbo'], lat: 19.48, lng: -99.18 },
-  { id: 'almacen-ds-corp', nombre: 'ALMACEN DS · CORPORATIVO', codigoCoreBo: 'W-CDMX-036', estado: 'Ciudad de México', municipio: 'Azcapotzalco', clientes: ['corporativo'], lat: 19.48, lng: -99.18 },
-  { id: 'patriotismo', nombre: 'PATRIOTISMO', codigoCoreBo: 'W-CDMX-012', estado: 'Ciudad de México', municipio: 'Benito Juárez', clientes: ['turbo'], lat: 19.39, lng: -99.18 },
-  { id: 'ajusco', nombre: 'AJUSCO M', codigoCoreBo: 'W-CDMX-021', estado: 'Ciudad de México', municipio: 'Tlalpan', clientes: ['turbo'], lat: 19.28, lng: -99.20 },
-  { id: 'toreo', nombre: 'TOREO', codigoCoreBo: 'W-MEX-008', estado: 'Estado de México', municipio: 'Naucalpan', clientes: ['turbo'], lat: 19.45, lng: -99.22 },
-  { id: 'la-raza', nombre: 'LA RAZA', codigoCoreBo: 'W-CDMX-004', estado: 'Ciudad de México', municipio: 'Gustavo A. Madero', clientes: ['turbo'], lat: 19.47, lng: -99.14 },
-]
+// Sedes de Daystore (estructura de Odoo, 2026-12-20): misma lista que People.
+export { sedes, type Sede } from './sedes'
 
 export interface Departamento { id: string; nombre: string; activo: boolean; puestos: number }
 export const departamentos: Departamento[] = [
@@ -54,21 +41,6 @@ export const verticales: Vertical[] = [
   { id: 'corporativo', nombre: 'Corporativo', descripcion: 'Áreas de soporte' },
 ]
 
-/** En Odoo: cuentas analíticas del contrato. */
-export interface CentroCosto { id: string; nombre: string; codigo: string; sede?: string; empresa: string }
-export const centrosCosto: CentroCosto[] = [
-  { id: 'cc-coacalco', nombre: 'COACALCO', codigo: 'Z1-EDMX-15-A', sede: 'coacalco', empresa: 'dstoreco' },
-  { id: 'cc-mty', nombre: 'MONTERREY BAT', codigo: 'Z5-NLE-23-A', sede: 'mty-bat', empresa: 'dstoreco' },
-  { id: 'cc-tol', nombre: 'TOLUCA BAT', codigo: 'Z1-EDMX-16-A', sede: 'tol-bat', empresa: 'dstoreco' },
-  { id: 'cc-almacen', nombre: 'ALMACEN DS', codigo: 'Z1-CDMX-35-A', sede: 'almacen-ds', empresa: 'dstoreco' },
-  { id: 'cc-patriotismo', nombre: 'PATRIOTISMO', codigo: 'Z1-CDMX-12-A', sede: 'patriotismo', empresa: 'dstoreco' },
-  { id: 'cc-ajusco', nombre: 'AJUSCO M', codigo: 'Z1-CDMX-21-A', sede: 'ajusco', empresa: 'dstoreco' },
-  { id: 'cc-toreo', nombre: 'TOREO', codigo: 'Z1-EDMX-08-A', sede: 'toreo', empresa: 'dstoreco' },
-  { id: 'cc-la-raza', nombre: 'LA RAZA', codigo: 'Z1-CDMX-04-A', sede: 'la-raza', empresa: 'dstoreco' },
-  { id: 'cc-soporte', nombre: 'SOPORTE TURBO', codigo: 'ZC-Soporte Turbo', empresa: 'dstoreco' },
-  { id: 'cc-corp', nombre: 'CORPORATIVO', codigo: 'ZC-Corporativo', empresa: 'future' },
-]
-
 export interface Horario {
   id: string; nombre: string; dias: string; entrada: string; salida: string; comida: string
   descanso: string; horasSemana: number; puestos: number; calendarioOdoo: string
@@ -84,12 +56,26 @@ export const horarios: Horario[] = [
   { id: 'h8', nombre: 'Medio tiempo', dias: 'Lun a Vie', entrada: '09:00', salida: '13:00', comida: '—', descanso: 'Sáb y Dom', horasSemana: 20, puestos: 1, calendarioOdoo: '20h Medio tiempo' },
 ]
 
+/**
+ * El horario como lo lee el candidato (CH-02): si es de noche o rota, se dice primero, porque ya no se le
+ * pregunta qué turno quiere al postularse. «6x1» se dice con palabras.
+ */
+export function horarioDicho(h: Horario): string {
+  const hora = Number(h.entrada.split(':')[0])
+  const nocturno = /noct/i.test(h.nombre) || hora >= 19 || hora < 5
+  const rotativo = /rotat/i.test(h.nombre) || h.descanso === 'Rota'
+  const nxm = /^(\d)\s*x\s*(\d)$/i.exec(h.dias.trim())
+  const dias = nxm ? `${nxm[1]} días y ${nxm[2]} de descanso` : h.dias
+  const turno = nocturno && rotativo ? 'Turno nocturno y rotativo' : nocturno ? 'Turno nocturno' : rotativo ? 'Turno rotativo' : undefined
+  return [turno, dias, `${h.entrada} a ${h.salida}`].filter(Boolean).join(' · ')
+}
+
 export interface TipoDocumento {
   id: string; nombre: string; campos: string[]; validaciones: string[]
   seguridad: 'Normal' | 'Sensible' | 'Muy sensible'; descripcionIA: string; obligatorioEn: number
 }
 export const tiposDocumento: TipoDocumento[] = [
-  { id: 'ine', nombre: 'INE', campos: ['Nombre', 'CURP', 'Clave de elector', 'Domicilio', 'Vigencia'], validaciones: ['Vigencia mayor a hoy', 'CURP coincide con la del alta'], seguridad: 'Sensible', descripcionIA: 'Credencial para votar, frente y reverso. Usar la vigencia del reverso.', obligatorioEn: 17 },
+  { id: 'ine', nombre: 'INE', campos: ['Nombre', 'CURP', 'Clave de elector', 'Domicilio', 'Vigencia'], validaciones: ['Vigencia mayor a hoy', 'La CURP de la INE es la que escribió', 'Nombre y apellidos iguales a los de su solicitud', 'El RFC empieza con los 10 primeros caracteres de su CURP'], seguridad: 'Sensible', descripcionIA: 'Credencial para votar, frente y reverso. Usar la vigencia del reverso.', obligatorioEn: 17 },
   { id: 'curp', nombre: 'CURP', campos: ['CURP', 'Nombre', 'Fecha de nacimiento', 'Sexo'], validaciones: ['18 caracteres', 'Dígito verificador', 'Fecha coincide con la de nacimiento'], seguridad: 'Normal', descripcionIA: 'Constancia de CURP de RENAPO.', obligatorioEn: 17 },
   { id: 'csf', nombre: 'Constancia de situación fiscal', campos: ['RFC', 'Nombre', 'CP fiscal', 'Régimen'], validaciones: ['RFC coincide con CURP', 'CP de 5 dígitos', 'Régimen 605 para asalariados'], seguridad: 'Sensible', descripcionIA: 'CSF del SAT; el nombre debe ir sin acentos y en mayúsculas como en el SAT.', obligatorioEn: 17 },
   { id: 'nss', nombre: 'Número de Seguridad Social', campos: ['NSS'], validaciones: ['11 dígitos', 'Dígito verificador'], seguridad: 'Sensible', descripcionIA: 'Constancia de NSS del IMSS.', obligatorioEn: 17 },

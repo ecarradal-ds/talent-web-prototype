@@ -1,7 +1,7 @@
 // Vacantes: se arman desde los puestos abiertos del catálogo compartido con la app web de RH.
 // Copiado de `src/features/bolsa/datos.ts` de people-management-prototype para que Chamba y
 // People lean lo mismo.
-import { horarios, sedes, type Sede } from './catalogos'
+import { horarioDicho, horarios, sedes, type Sede } from './catalogos'
 import { candidatos, puestos, type Puesto } from './personas'
 import { alDia } from '@/lib/fechasDemo'
 
@@ -53,7 +53,7 @@ export const vacantes: Vacante[] = puestos
       sede: sedes.find(s => s.id === p.sede)!,
       plazas: p.hcAutorizado - p.hcOcupado,
       postulados: candidatos.filter(c => c.puesto === p.id).length,
-      horario: h ? `${h.dias} · ${h.entrada} a ${h.salida}` : '—',
+      horario: h ? horarioDicho(h) : '—',
       publicada: publicadas[p.id].fecha,
       sueldoVisible: Boolean(publicadas[p.id].sueldoVisible) && p.sueldoBase > 0,
     }

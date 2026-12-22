@@ -205,6 +205,16 @@ export function useCierres(procesos: Proceso[]) {
         etiqueta: 'No seleccionado',
       }
     }
+    // Si fue la persona quien le dijo a RH que ya no seguía: se le confirma, sin «no quedaste seleccionado».
+    if (procesoWeb(p)?.rechazado && procesoWeb(p)?.porLaPersona) {
+      return {
+        fecha: procesoWeb(p)?.cerrado ?? hoy(),
+        mensaje: 'Cerramos tu proceso, como nos dijiste. Gracias por el tiempo que nos diste.',
+        sugerencia: 'Tu perfil se queda con nosotros. Puedes postularte a otra vacante cuando quieras.',
+        quien: 'tu',
+        etiqueta: 'No seguiste',
+      }
+    }
     if (procesoWeb(p)?.rechazado) {
       return {
         fecha: procesoWeb(p)?.cerrado ?? hoy(),
@@ -237,7 +247,7 @@ export function useCierres(procesos: Proceso[]) {
       if (!hacia || hacia.etapa !== 'contratado') return undefined
       return {
         fecha: hacia.fecha,
-        mensaje: `Te cambiaste a ${puestos.find(x => x.id === hacia.puesto)?.nombre ?? 'otro puesto'}, así que aquí ya no estás: tu plaza quedó libre.`,
+        mensaje: `Te cambiaste a ${puestos.find(x => x.id === hacia.puesto)?.nombre ?? 'otra vacante'}, así que aquí ya no estás: tu lugar quedó libre.`,
         sugerencia: 'Lo que sigue de tu cambio lo ves en el proceso nuevo.',
         quien: 'tu',
       }

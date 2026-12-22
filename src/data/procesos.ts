@@ -1,7 +1,7 @@
 // Cómo se le cuenta a la persona su proceso: qué pasó, cuándo, y si no se dio, por qué.
 // Vive aparte del catálogo de RH: son fechas y textos para el candidato.
 
-import { horarios, sedes } from './catalogos'
+import { horarioDicho, horarios, sedes } from './catalogos'
 import { etapasSeleccion, puestos, type Candidato, type EtapaSeleccion } from './personas'
 import { alDia } from '@/lib/fechasDemo'
 
@@ -52,7 +52,8 @@ const diasPorEtapa: Record<Paso, number> = {
 const queFue: Record<Paso, string> = {
   'nuevo': 'Mandaste tu solicitud',
   'contactado': 'Tuviste tu llamada con RH',
-  'documentos': 'Subiste tus documentos',
+  // Al pasar la verificación, su identidad ya quedó verificada: sola o por RH (M-23, K-05).
+  'documentos': 'Identidad verificada',
   'entrevista': 'Hiciste tu entrevista y pruebas',
   'pruebas': 'Hiciste la prueba psicométrica y de habilidades',
   'oferta': 'Te hicimos la oferta',
@@ -65,7 +66,7 @@ const queFue: Record<Paso, string> = {
 const queFalta: Record<Paso, string> = {
   'nuevo': 'Recibimos tu solicitud',
   'contactado': 'Llamada con RH',
-  'documentos': 'Sube tus documentos',
+  'documentos': 'Verifica tu identidad',
   'entrevista': 'Entrevista y pruebas',
   'pruebas': 'Prueba psicométrica y de habilidades',
   'oferta': 'Tu oferta',
@@ -102,8 +103,9 @@ const cumplidoEnWeb: Partial<Record<Paso, string>> = {
 export function pasosDe(c: Proceso, fechasWeb?: Record<string, string>): PasoDelProceso[] {
   const actual = pasosChamba.findIndex(e => e.id === pasoVisible(c.etapa))
   return pasosChamba.map((e, i) => {
-    // «Documentos» y «Entrevista» no se cumplen al llegar a ellos, sino al pasar al siguiente paso.
-    const cumplido = i <= actual && !((e.id === 'documentos' || e.id === 'entrevista') && i === actual)
+    // «Llamada», «Documentos» y «Entrevista» no se cumplen al llegar a ellos, sino al pasar al siguiente paso:
+    // al llegar a «Llamada» todavía no le llaman (M-18), así que no se le dice «Tuviste tu llamada».
+    const cumplido = i <= actual && !((e.id === 'contactado' || e.id === 'documentos' || e.id === 'entrevista') && i === actual)
     return {
       etapa: e.id,
       texto: cumplido ? queFue[e.id] : queFalta[e.id],
@@ -166,7 +168,7 @@ export function ofertaDe(c: Proceso): Oferta | null {
     puesto: puesto.nombre,
     lugar: sede ? `${sede.nombre} · ${sede.municipio}, ${sede.estado}` : '—',
     sueldo: puesto.sueldoBase,
-    horario: h ? `${h.dias} · ${h.entrada} a ${h.salida}` : '—',
+    horario: h ? horarioDicho(h) : '—',
     activos: puesto.activos,
     inicio: suma(c.fecha, 21),
     limite: suma(c.fecha, diasPorEtapa['oferta'] + 3),
@@ -258,6 +260,8 @@ export function proximoPaso(c: Proceso): ProximoPaso {
       pronto: true,
     }
   }
+  // RH la pasó a «Llamada»: la llamada todavía no pasa (M-18).
+  if (c.etapa === 'contactado') return { texto: 'Espera nuestra llamada', pronto: true }
   if (c.etapa === 'a-alta') {
     // Ya no son solo los documentos: es todo lo que lleva al primer día.
     return { texto: 'Deja listo lo de tu primer día', pronto: true }
@@ -269,7 +273,7 @@ export function proximoPaso(c: Proceso): ProximoPaso {
   const hora = horaDe[siguiente]
   const comoSeLlama: Partial<Record<Paso, string>> = {
     'contactado': 'Te llamamos',
-    'documentos': 'Sube tus documentos',
+    'documentos': 'Verifica tu identidad',
     'entrevista': 'Entrevista y pruebas',
     'pruebas': 'Tu prueba',
     'oferta': 'Te damos respuesta',

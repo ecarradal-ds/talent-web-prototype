@@ -1,19 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Briefcase, CheckCircle2, FileText, IdCard, LogOut, MapPin, Phone, Shield, Sparkles } from 'lucide-react'
-import { Avatar, Badge, Button, Card, Progress, Separator } from '@/components/ds'
+import { ArrowRight, Briefcase, CheckCircle2, FileText, IdCard, LogOut, MapPin, Phone, Shield } from 'lucide-react'
+import { Avatar, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
+import { AccionesPendientes } from '@/components/proto/AccionesPendientes'
+import { InvitaPerfil, useQueTanCompleto } from '@/components/proto/InvitaPerfil'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
-import { DOCUMENTOS_BASE, queTanCompleto, usePerfil } from '@/lib/perfil'
-import { entregaDe, PERFIL, useEntregas } from '@/lib/documentos'
 import { useCierres } from '@/lib/cierre'
 import { bajaDe, procesoWeb, usePuente } from '@/lib/puente'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { empleado, formatoTelefono } from '@/data/usuario'
 import { ingresoDe } from '@/data/procesos'
-import { tiposDocumento, nombre as nombreDe, sedes } from '@/data/catalogos'
+import { nombre as nombreDe, sedes } from '@/data/catalogos'
 import { puestos } from '@/data/personas'
 import { fecha } from '@/data/vacantes'
 
@@ -31,8 +31,6 @@ function Dato({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta: st
 
 export default function MiPerfilPage() {
   const { sesion, salir } = useUsuario()
-  const perfil = usePerfil()
-  const entregas = useEntregas()
   const procesos = useMisProcesos(sesion)
 
   // Si uno de sus procesos llegó hasta el final, su perfil ya es el de alguien que trabaja aquí.
@@ -46,10 +44,7 @@ export default function MiPerfilPage() {
   const sedeActual = suPuesto ? nombreDe(sedes, suPuesto.sede) : empleado.sede
   const ingresoActual = contratado ? (procesoWeb(contratado)?.oferta?.inicio ?? ingresoDe(contratado)) : empleado.ingreso
 
-  const base = tiposDocumento.filter(d => DOCUMENTOS_BASE.includes(d.id))
-  const entrega = entregaDe(entregas, PERFIL())
-  const subidos = base.filter(d => entrega.archivos[d.id]).length
-  const { listos, total } = queTanCompleto(perfil, subidos)
+  const { listos, total } = useQueTanCompleto()
   // Lo que llenó vive en su propia pantalla, llena o no: el perfil es para ver cómo va y
   // entrar a lo que falta, no un formulario de dos pantallas de largo cada vez que abre.
   const completo = listos === total
@@ -88,22 +83,14 @@ export default function MiPerfilPage() {
             </div>
           </Card>
 
-          {/* Nada es obligatorio, pero cada cosa que llena la acerca a una vacante. */}
-          {!completo && (
-            <Card padding="md" variant="accent" className="mt-4 flex flex-col gap-2">
-              <p className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
-                <Sparkles className="w-5 h-5 shrink-0 text-amber-500 dark:text-amber-400" aria-hidden="true" />
-                Aumenta tu match
-              </p>
-              <p className="text-base text-slate-700 dark:text-slate-200">
-                Entre más cuentes de ti, más vacantes te podemos ofrecer. Nada es obligatorio.
-              </p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-slate-900 dark:text-slate-100">{listos}</span> de {total}
-              </p>
-              <Progress value={listos} max={total} size="md" variant="default" />
-            </Card>
-          )}
+          {/* Lo que RH le pidió (actualizar un documento, encuesta de salida…). */}
+          <AccionesPendientes procesos={procesos} conPuesto className="mt-4 flex flex-col gap-2" />
+
+          {/*
+            Mientras falte algo, la puerta a sus datos es la invitación (CH-02): una sola tarjeta, con su avance.
+            Nada es obligatorio, pero RH ve primero los perfiles completos.
+          */}
+          {!completo && <InvitaPerfil conAvance className="mt-4" />}
 
           {completo && (
             <p className="mt-4 flex items-center gap-2 text-base text-emerald-700 dark:text-emerald-300">
@@ -113,10 +100,10 @@ export default function MiPerfilPage() {
           )}
 
           {/*
-            La puerta a sus datos. El formulario no vive aquí: aquí se ve cómo va y se entra
-            a llenarlo. En el teléfono la tarjeta va sin la explicación, que ahí ocuparía
-            media pantalla para decir lo que el título ya dice.
+            Con el perfil completo, la puerta a sus datos es esta tarjeta. En el teléfono va sin la
+            explicación, que ahí ocuparía media pantalla para decir lo que el título ya dice.
           */}
+          {completo && (
           <Link href="/mi-perfil/datos" className="block cursor-pointer">
             <Card padding="md" hoverable className="mt-3 flex flex-col gap-3">
               {/* El icono y el nombre en el mismo renglón: se lee de un vistazo. */}
@@ -129,15 +116,16 @@ export default function MiPerfilPage() {
                 </span>
               </span>
               <span className="hidden text-base text-slate-500 lg:[.vista-web_&]:block dark:text-slate-400">
-                Dónde vives, tu experiencia, los días y turnos que puedes, en qué has
-                trabajado y tus documentos. Cámbialo cuando quieras.
+                Dónde vives, tu experiencia, los días y turnos que puedes, y tus papeles.
+                Cámbialo cuando quieras.
               </span>
               <span className="flex items-center gap-1 text-base font-medium text-blue-600 dark:text-blue-400">
-                {completo ? 'Ver mis datos' : 'Completar mis datos'}
+                Ver mis datos
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </span>
             </Card>
           </Link>
+          )}
 
           <Separator className="my-6" />
 

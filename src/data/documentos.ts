@@ -8,9 +8,9 @@ import type { Puesto } from './personas'
 /** Qué es y de dónde se saca, en un renglón. */
 export const comoConseguirlo: Record<string, string> = {
   'cert-montacargas': 'Te lo da el curso de operador de montacargas. Si no lo tienes, avísale a RH.',
-  ine: 'Tu credencial para votar, de los dos lados y que se lea.',
+  ine: 'Tu credencial para votar, de los dos lados y que se lea. Con ella revisamos tu CURP.',
   curp: 'La hoja de tu CURP. Se baja gratis de la página del gobierno.',
-  csf: 'Tu constancia de situación fiscal certificada. Se baja del SAT con tu RFC y contraseña.',
+  csf: 'Tu constancia de situación fiscal, la que trae el código QR. Se baja del SAT con tu RFC y contraseña.',
   nss: 'Tu número de seguridad social. Se baja de la página del IMSS.',
   domicilio: 'Un recibo de luz, agua o teléfono de los últimos tres meses.',
   cuenta: 'La carátula de tu estado de cuenta, donde se vea tu CLABE.',
@@ -25,15 +25,19 @@ export const paraQue: Record<string, string> = {
   csf: 'Es para tu alta ante el SAT.',
 }
 
-/** Lo único que RH pide en la etapa Documentos para pasar a entrevista: la Constancia de Situación Fiscal certificada («Documento de verificación»). INE, CURP, acta, comprobante de domicilio, NSS y cuenta se piden al aceptar la oferta. */
+/**
+ * Lo único que se pide para pasar a entrevista (D-37, CH-14): la foto de su INE (se lee con OCR), junto con su CURP
+ * escrita. El RFC y la constancia fiscal se piden al contratar (ahí se lee su QR en el SAT), con el acta, el
+ * comprobante, el NSS y la cuenta.
+ */
 export function documentosEsenciales(): TipoDocumento[] {
-  return ['csf']
+  return ['ine']
     .map(id => tiposDocumento.find(t => t.id === id))
     .filter((t): t is TipoDocumento => Boolean(t))
 }
 
-/** Los que se piden a todo ingreso al aceptar la oferta (con la constancia son los obligatorios para ingresar). */
-export const IDS_INGRESO = ['ine', 'curp', 'acta', 'domicilio', 'nss', 'cuenta']
+/** Los que se piden a todo ingreso al aceptar la oferta (con la INE de la verificación son los obligatorios para ingresar). */
+export const IDS_INGRESO = ['csf', 'curp', 'acta', 'domicilio', 'nss', 'cuenta']
 
 export const documentosDeIngreso = (): TipoDocumento[] =>
   IDS_INGRESO.map(id => tiposDocumento.find(t => t.id === id)).filter((t): t is TipoDocumento => Boolean(t))

@@ -3,18 +3,17 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useIdDeRuta } from '@/lib/idDeRuta'
-import { ArrowLeft, CheckCircle2, ClipboardList, MapPin, MessageCircle, Pencil, Phone, UserCheck, Wallet } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ClipboardList, Clock, MapPin, MessageCircle, Pencil, Phone, UserCheck, Wallet } from 'lucide-react'
 import { Alert, Button, Card, Dropdown, Input, Progress, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { AvisoPrivacidad } from '@/components/proto/AvisoPrivacidad'
-import { VerificarCorreo } from '@/components/proto/VerificarCorreo'
 import { MiExperiencia, type Experiencia } from '@/components/proto/MiExperiencia'
-import { Toques } from '@/components/proto/MisDatos'
 import { useUsuario } from '@/context/UsuarioContext'
 import { formatoTelefono, soloDigitos } from '@/data/usuario'
-import { buscarCuenta, registrarCuenta } from '@/lib/cuentas'
-import { guardarSolicitud, ponerCorreoASolicitudes } from '@/lib/solicitudes'
-import { guardarPerfil, TURNOS, usePerfil } from '@/lib/perfil'
+import { buscarCuenta } from '@/lib/cuentas'
+import { guardarSolicitud } from '@/lib/solicitudes'
+import { guardarPerfil, usePerfil } from '@/lib/perfil'
+import { InvitaPerfil } from '@/components/proto/InvitaPerfil'
 import { useProcesoDeVacante } from '@/lib/misProcesos'
 import { comoEsElProceso } from '@/data/procesos'
 import { formatoMoneda } from '@/data/personas'
@@ -27,11 +26,22 @@ import { habilidadesDe, textoAnios } from '@/lib/habilidades'
 
 /**
  * El WhatsApp es la llave de la cuenta: con el celular y un código de cuatro números se crea y
- * se aplica. El correo se pide en un segundo paso y también se valida con un código.
+ * se aplica. Postularse es rápido a propósito (CH-02, prueba del 2026-12-18): nombre, celular y código.
+ * La escolaridad y los años por habilidad se quedan, opcionales; los turnos ya no se preguntan (la
+ * vacante dice su horario) ni se elige estado y ciudad (cambiaban la vacante sin avisar). El correo no
+ * se pide aquí: es opcional en su perfil y obligatorio en su ingreso (M-13).
  */
 const LARGO_CODIGO = 4
 
-type Paso = 'datos' | 'codigo' | 'correo' | 'listo'
+/** Años de experiencia: solo números enteros (CH-02), de 0 a 50. */
+const aniosEnteros = (texto: string) => {
+  const n = Number(texto)
+  return texto.trim() === '' || Number.isNaN(n) ? '' : String(Math.min(50, Math.max(0, Math.trunc(n))))
+}
+/** Teclas que meterían decimales o signos en un campo de años. */
+const NO_ENTERO = ['.', ',', 'e', 'E', '+', '-']
+
+type Paso = 'datos' | 'codigo' | 'listo'
 
 export default function PostularmePage() {
   usePuente()
@@ -44,7 +54,6 @@ export default function PostularmePage() {
   const [paso, setPaso] = useState<Paso>('datos')
   // El formulario va en dos pantallas: 1) a qué y qué sabe hacer; 2) sus datos y el sueldo. Una barra de avance las une.
   const [fase, setFase] = useState<1 | 2>(1)
-  const [turnosElegidos, setTurnos] = useState<string[] | null>(null)
 
   // A quien ya entró lo conocemos: sus datos vienen puestos y solo los revisa. Se derivan en
   // vez de inicializarse porque la sesión llega después de hidratar.
@@ -52,8 +61,6 @@ export default function PostularmePage() {
   const [telefonoEscrito, setTelefono] = useState<string | null>(null)
   const nombre = nombreEscrito ?? sesion?.nombre ?? ''
   const telefono = telefonoEscrito ?? (sesion ? formatoTelefono(sesion.telefono) : '')
-  const [estado, setEstado] = useState(v?.sede.estado ?? '')
-  const [ciudad, setCiudad] = useState(v?.sede.municipio ?? '')
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   // Lo que ya dio antes —aquí o en su perfil— no se le vuelve a pedir.
@@ -69,7 +76,6 @@ export default function PostularmePage() {
   const correoValidado = perfil.correoValidado ? perfil.correo : undefined
   const escolaridad = escolaridadEscrita ?? perfil.escolaridad ?? ''
   const experiencia = experienciaEscrita ?? { segundos: perfil.notaVoz, archivo: perfil.cv }
-  const turnos = turnosElegidos ?? perfil.turnos
 
   if (!v) {
     return (
@@ -84,20 +90,10 @@ export default function PostularmePage() {
 
   const volver = `/vacantes/${v.puesto.id}`
 
-  // El mismo puesto está abierto en varias sedes: que elija dónde quiere trabajar.
-  const mismoPuesto = vacantes.filter(x => x.puesto.nombre === v.puesto.nombre)
-  const estados = [...new Set(mismoPuesto.map(x => x.sede.estado))].sort((a, b) => a.localeCompare(b))
-  const ciudades = [...new Set(mismoPuesto.filter(x => x.sede.estado === estado).map(x => x.sede.municipio))]
-    .sort((a, b) => a.localeCompare(b))
-  const elegida = mismoPuesto.find(x => x.sede.estado === estado && x.sede.municipio === ciudad) ?? v
-  // Lo que pide la vacante y cuántos años en cada cosa: la persona dice cuántos tiene.
+  // Se postula a esta vacante y a ninguna otra: ya no hay estado ni ciudad que la cambien en silencio (CH-02).
+  const elegida = v
+  // Lo que pide la vacante y cuántos años en cada cosa: la persona dice cuántos tiene, en años enteros.
   const pedidas = habilidadesDe(elegida.puesto)
-
-  const cambiarEstado = (nuevo: string) => {
-    setEstado(nuevo)
-    const primera = mismoPuesto.find(x => x.sede.estado === nuevo)
-    if (primera) setCiudad(primera.sede.municipio)
-  }
 
   const digitos = soloDigitos(telefono)
   const errorTelefono = telefono && digitos.length !== 10 ? 'Escribe tu celular a 10 dígitos.' : undefined
@@ -121,7 +117,6 @@ export default function PostularmePage() {
       guardarPerfil({
         telefono: digitos,
         escolaridad: escolaridad || undefined,
-        turnos,
         notaVoz: experiencia.segundos,
         cv: experiencia.archivo,
       })
@@ -131,16 +126,17 @@ export default function PostularmePage() {
       nombre,
       correo: correoValidado,
       puestoId: elegida.puesto.id,
+      // Siempre al mes (CH-01). Si solo dijo «desde», el rango es esa cantidad.
       sueldoDesde: nDesde,
-      sueldoHasta: nHasta,
+      sueldoHasta: nDesde ? (nHasta ?? nDesde) : undefined,
       distanciaKm: ubicacion ? Math.round(kmDe(elegida.puesto.id)) : undefined,
       distanciaMin: ubicacion ? minutosDe(elegida.puesto.id) : undefined,
       escolaridad: escolaridad || undefined,
-      habilidades: pedidas.filter(h => tiempos[h.nombre]?.trim() && Number(tiempos[h.nombre]) >= 0).map(h => ({ nombre: h.nombre, anios: Number(tiempos[h.nombre]) })),
+      habilidades: pedidas.filter(h => tiempos[h.nombre]?.trim()).map(h => ({ nombre: h.nombre, anios: Math.trunc(Number(tiempos[h.nombre])) })),
       esEmpleado,
     })
-    // Con la cuenta ya creada (WhatsApp), lo que sigue es el correo, salvo que ya lo tenga validado.
-    setPaso(correoValidado ? 'listo' : 'correo')
+    // Con el WhatsApp basta para postularse (M-13): el correo es opcional en su perfil y se pide hasta el ingreso.
+    setPaso('listo')
   }
 
   /** Si ya tiene cuenta con ese celular, no hay nada que verificar. */
@@ -203,13 +199,18 @@ export default function PostularmePage() {
           </h2>
           <p className="mt-2 text-base text-slate-600 dark:text-slate-300">
             Te postulaste a <strong className="text-slate-900 dark:text-slate-100">{v.puesto.nombre}</strong> en{' '}
-            {ciudad}, {estado}.
+            {v.sede.municipio}, {v.sede.estado}.
           </p>
           {nDesde && (
             <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-              Pediste de {formatoMoneda(nDesde)} a {formatoMoneda(nHasta ?? nDesde)} por semana.
+              {nHasta && nHasta !== nDesde
+                ? `Pediste de ${formatoMoneda(nDesde)} a ${formatoMoneda(nHasta)} al mes.`
+                : `Pediste ${formatoMoneda(nDesde)} al mes.`}
             </p>
           )}
+
+          {/* Una sola invitación a completar su perfil: RH ve primero los perfiles completos. */}
+          <InvitaPerfil className="mt-6" />
 
           <h3 className="mt-8 text-left text-lg font-semibold text-slate-900 dark:text-slate-100">
             Qué sigue
@@ -241,27 +242,6 @@ export default function PostularmePage() {
               Ver más empleos
             </Button>
           </div>
-        </main>
-      </>
-    )
-  }
-
-  if (paso === 'correo') {
-    const verificado = (correo: string) => {
-      guardarPerfil({ correo, correoValidado: true })
-      ponerCorreoASolicitudes(digitos, correo)
-      registrarCuenta({ telefono: digitos, nombre: sesion?.nombre ?? nombre, correo })
-      setPaso('listo')
-    }
-    return (
-      <>
-        <Encabezado titulo="Tu correo" />
-        <main className="flex-1 overflow-y-auto px-4 pt-5 pb-24">
-          <h2 className="text-2xl font-bold leading-tight text-slate-900 dark:text-slate-100">Ya casi: tu correo</h2>
-          <p className="mt-1 mb-4 text-base text-slate-500 dark:text-slate-400">
-            Tu cuenta y tu solicitud ya quedaron con tu celular. Falta tu correo, para mandarte la cita y la oferta.
-          </p>
-          <VerificarCorreo onVerificado={verificado} />
         </main>
       </>
     )
@@ -322,6 +302,39 @@ export default function PostularmePage() {
     )
   }
 
+  // Lo que quiere ganar: siempre al mes (CH-01), con o sin cuenta. Es lo que RH compara con el sueldo de la vacante.
+  const sueldoDeseado = (
+    <>
+      <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        ¿Cuánto quieres ganar al mes?
+      </h2>
+      <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
+        Opcional.{elegida.sueldoVisible ? ` La vacante paga ${sueldoDicho(elegida).toLowerCase()}.` : ''} Nos ayuda a no ofrecerte algo que no te sirve.
+      </p>
+      <div className="mt-3 flex items-start gap-3">
+        <Input
+          label="Desde"
+          placeholder="9,000"
+          inputMode="numeric"
+          value={desde}
+          onChange={e => setDesde(soloDigitos(e.target.value).slice(0, 6))}
+          size="lg"
+          fullWidth
+        />
+        <Input
+          label="Hasta"
+          placeholder="11,000"
+          inputMode="numeric"
+          value={hasta}
+          onChange={e => setHasta(soloDigitos(e.target.value).slice(0, 6))}
+          error={errorRango}
+          size="lg"
+          fullWidth
+        />
+      </div>
+    </>
+  )
+
   return (
     <>
       <Encabezado titulo="Postularme" volver={volver} />
@@ -349,6 +362,11 @@ export default function PostularmePage() {
             <Wallet className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
             {sueldoDicho(elegida)}
           </p>
+          {/* El horario dice si es de noche o rota: por eso ya no se le pregunta qué turno quiere. */}
+          <p className="flex items-center gap-2 text-base text-slate-700 dark:text-slate-200">
+            <Clock className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+            {elegida.horario}
+          </p>
         </Card>
 
         <Dropdown
@@ -364,28 +382,23 @@ export default function PostularmePage() {
         {pedidas.length > 0 && (
           <div className="mt-6 flex flex-col gap-3">
             <div>
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tu experiencia</h3>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tus años de experiencia</h3>
               <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-                ¿Cuántos años de experiencia tienes en cada una? Si aún no tienes, deja 0.
+                ¿Cuántos años tienes en cada una? Si aún no tienes, deja 0.
               </p>
             </div>
+            {/* Solo años enteros (CH-02): teclado de números, sin punto ni decimales. */}
             {pedidas.map(h => (
               <Input
-                key={h.nombre} label={h.nombre} size="lg" type="number" inputMode="decimal" min={0} max={50} step={0.1} placeholder="Ej. 2.5"
-                hint={h.anios ? `Piden ${textoAnios(h.anios)}. Puedes usar decimales.` : 'Años de experiencia. Puedes usar decimales.'}
-                value={tiempos[h.nombre] ?? ''} onChange={e => setTiempos(prev => ({ ...prev, [h.nombre]: e.target.value }))}
+                key={h.nombre} label={h.nombre} size="lg" type="number" inputMode="numeric" pattern="[0-9]*" min={0} max={50} step={1} placeholder="0"
+                hint={h.anios ? `Piden ${textoAnios(h.anios)}.` : undefined}
+                value={tiempos[h.nombre] ?? ''}
+                onKeyDown={e => { if (NO_ENTERO.includes(e.key)) e.preventDefault() }}
+                onChange={e => setTiempos(prev => ({ ...prev, [h.nombre]: aniosEnteros(e.target.value) }))}
               />
             ))}
           </div>
         )}
-
-        <div className="mt-6">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">¿Qué horario te gusta más?</h3>
-          <p className="mt-1 text-base text-slate-500 dark:text-slate-400">Elige uno o varios turnos.</p>
-          <div className="mt-3">
-            <Toques opciones={TURNOS} elegidas={turnos} cambiar={setTurnos} />
-          </div>
-        </div>
           </>
         ) : (
           <>
@@ -406,7 +419,7 @@ export default function PostularmePage() {
                     Usamos tu perfil de Chamba
                   </p>
                   <p className="mt-1 text-base text-slate-700 dark:text-slate-200">
-                    No tienes que llenar nada otra vez.
+                    Tus datos ya vienen puestos.
                   </p>
                 </div>
               </div>
@@ -434,34 +447,8 @@ export default function PostularmePage() {
               </Button>
             </Card>
 
-            {/* Opcional: solo si lo que quiere ganar es distinto a lo que paga el puesto. */}
-            <h2 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">
-              ¿Quieres ganar algo distinto?
-            </h2>
-            <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-              Opcional. El puesto paga {sueldoDicho(elegida).toLowerCase()}. Si buscas otra cantidad por mes, dínosla.
-            </p>
-            <div className="mt-3 flex items-start gap-3">
-              <Input
-                label="Desde"
-                placeholder="8,000"
-                inputMode="numeric"
-                value={desde}
-                onChange={e => setDesde(soloDigitos(e.target.value).slice(0, 6))}
-                size="lg"
-                fullWidth
-              />
-              <Input
-                label="Hasta"
-                placeholder="10,000"
-                inputMode="numeric"
-                value={hasta}
-                onChange={e => setHasta(soloDigitos(e.target.value).slice(0, 6))}
-                error={errorRango}
-                size="lg"
-                fullWidth
-              />
-            </div>
+            <Separator className="my-6" />
+            {sueldoDeseado}
 
             <div className="mt-6">
               <AvisoPrivacidad />
@@ -496,51 +483,10 @@ export default function PostularmePage() {
             fullWidth
             required
           />
-          <Dropdown
-            label="Estado donde te postulas"
-            options={estados.map(e => ({ value: e, label: e }))}
-            value={estado}
-            onChange={cambiarEstado}
-            size="lg"
-          />
-          <Dropdown
-            label="Ciudad donde te postulas"
-            options={ciudades.map(c => ({ value: c, label: c }))}
-            value={ciudad}
-            onChange={setCiudad}
-            size="lg"
-          />
         </div>
 
         <Separator className="my-6" />
-
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-          ¿Cuánto te gustaría ganar?
-        </h2>
-        <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-          Por semana, y es opcional. Nos ayuda a no ofrecerte algo que no te sirve.
-        </p>
-        <div className="mt-3 flex items-start gap-3">
-          <Input
-            label="Desde"
-            placeholder="1,800"
-            inputMode="numeric"
-            value={desde}
-            onChange={e => setDesde(soloDigitos(e.target.value).slice(0, 6))}
-            size="lg"
-            fullWidth
-          />
-          <Input
-            label="Hasta"
-            placeholder="2,500"
-            inputMode="numeric"
-            value={hasta}
-            onChange={e => setHasta(soloDigitos(e.target.value).slice(0, 6))}
-            error={errorRango}
-            size="lg"
-            fullWidth
-          />
-        </div>
+        {sueldoDeseado}
 
         <Separator className="my-6" />
 

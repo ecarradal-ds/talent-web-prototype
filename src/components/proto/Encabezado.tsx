@@ -37,8 +37,8 @@ function Buscador({ donde }: { donde: Buscable }) {
         onChange={e => setTexto(e.target.value)}
         placeholder={donde === 'procesos' ? 'Busca un proceso' : 'Busca un empleo'}
         aria-label={donde === 'procesos'
-          ? 'Buscar entre tus procesos por puesto o lugar'
-          : 'Buscar empleos por puesto o lugar'}
+          ? 'Buscar entre tus procesos por vacante o lugar'
+          : 'Buscar empleos por vacante o lugar'}
         leftIcon={<Search aria-hidden="true" />}
       />
     </form>

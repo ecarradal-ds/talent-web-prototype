@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { CalendarCheck, Check, Clock, Gift, HelpCircle, MapPin, Wallet, X } from 'lucide-react'
 import { Button, Card, Dialog, DialogContent, DialogTitle, Separator, Textarea } from '@/components/ds'
-import { Escuchar } from '@/components/proto/Escuchar'
 import { contestarOferta, MOTIVOS } from '@/lib/ofertas'
 import { preguntarARH, preguntasDe, usePreguntas } from '@/lib/preguntas'
 import { formatoMoneda } from '@/data/personas'
@@ -23,8 +22,8 @@ function Renglon({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta:
 }
 
 /**
- * La oferta: lo que gana, dónde, en qué horario y desde cuándo. Es la pantalla donde la
- * persona decide si cambia de trabajo; las dos respuestas van aparte, pegadas abajo.
+ * La oferta: lo que gana, dónde, en qué horario y desde cuándo. Es donde la persona decide si
+ * cambia de trabajo. Vive dentro del paso «Oferta» de su proceso, con las respuestas arriba (M-21).
  */
 export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
   const mandadas = preguntasDe(usePreguntas(), id)
@@ -32,18 +31,24 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
   return (
     <>
       <Card padding="md" className="mt-4 flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300">
-              Tu oferta
-            </p>
-            <p className="mt-1 text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">
-              {oferta.puesto}
-            </p>
-          </div>
-          {/* Escuchar, con la bocina y en la esquina de la oferta: es lo que va a leer. */}
-          <Escuchar texto={dicha(oferta)} etiqueta="Escuchar la oferta" soloIcono className="-mr-2 -mt-1" />
+        {/* Sin bocina en el título (M-24). */}
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300">
+            Tu oferta
+          </p>
+          <p className="mt-1 text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">
+            {oferta.puesto}
+          </p>
         </div>
+
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-base text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
+          Contéstanos antes del {fecha(oferta.limite)}. Si no puedes, también dinos: no pasa nada.
+        </p>
+
+        {/* Las respuestas van arriba, dentro de la oferta, como todas las acciones de su proceso (M-21, M-24). */}
+        <RespuestaOferta id={id} />
+
+        <Separator />
 
         <Renglon
           icono={<Wallet className="w-5 h-5" aria-hidden="true" />}
@@ -70,10 +75,6 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
             />
           </>
         )}
-
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-base text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
-          Contéstanos antes del {fecha(oferta.limite)}. Si no puedes, también dinos: no pasa nada.
-        </p>
       </Card>
 
       {/* Preguntar no es decir que no: la oferta se queda en pie mientras le contestan. */}
@@ -96,24 +97,8 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
   )
 }
 
-/** La oferta dicha de corrido, como se la diría alguien por teléfono. */
-function dicha(o: Oferta) {
-  const partes = [
-    `Tu oferta es para ${o.puesto}.`,
-    o.sueldo > 0
-      ? `El sueldo es de ${formatoMoneda(o.sueldo)} al mes.`
-      : 'El sueldo se platica contigo.',
-    `El horario es ${o.horario}.`,
-    `Trabajarías en ${o.lugar}.`,
-    `Empiezas el ${fecha(o.inicio)}.`,
-  ]
-  if (o.activos.length > 0) partes.push(`Te damos ${o.activos.join(', ')}, más prestaciones de ley.`)
-  partes.push(`Contéstanos antes del ${fecha(o.limite)}. Si tienes una duda, toca «Tengo una duda antes de contestar».`)
-  return partes.join(' ')
-}
-
-/** Las dos respuestas, pegadas arriba del menú para que no haya que buscarlas. */
-export function RespuestaOferta({ id }: { id: string }) {
+/** Las respuestas, arriba de la oferta y en el mismo lugar que cualquier otra acción de su proceso. */
+function RespuestaOferta({ id }: { id: string }) {
   const [preguntando, setPreguntando] = useState(false)
   const [dudando, setDudando] = useState(false)
   const [otra, setOtra] = useState('')
@@ -127,16 +112,7 @@ export function RespuestaOferta({ id }: { id: string }) {
 
   return (
     <>
-      <div data-pie className="sticky bottom-[env(safe-area-inset-bottom)] z-10 lg:[.vista-web_&]:bottom-0 lg:[.vista-web_&]:px-[max(2rem,calc((100%-56rem)/2))] flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
-        {/* Preguntar no es decir que no: va aparte de las dos respuestas, como acción secundaria. */}
-        <button
-          type="button"
-          onClick={() => setDudando(true)}
-          className="flex cursor-pointer items-center justify-center gap-1.5 self-center rounded-md px-2 py-1 text-sm font-medium text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:text-blue-400"
-        >
-          <HelpCircle className="h-4 w-4" aria-hidden="true" />
-          Tengo una duda antes de contestar
-        </button>
+      <div className="flex flex-col gap-2">
         <div className="flex gap-2">
         <Button
           variant="ghost"
@@ -151,6 +127,15 @@ export function RespuestaOferta({ id }: { id: string }) {
           Firmo y acepto
         </Button>
         </div>
+        {/* Preguntar no es decir que no: va aparte de las dos respuestas, como acción secundaria. */}
+        <button
+          type="button"
+          onClick={() => setDudando(true)}
+          className="flex cursor-pointer items-center justify-center gap-1.5 self-center rounded-md px-2 py-1 text-sm font-medium text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:text-blue-400"
+        >
+          <HelpCircle className="h-4 w-4" aria-hidden="true" />
+          Tengo una duda antes de contestar
+        </button>
       </div>
 
       <Dialog open={dudando} onOpenChange={setDudando}>

@@ -9,7 +9,7 @@ import { etapaForzada, useEtapas } from './etapas'
 export interface EnLaBolsa {
   candidato: Candidato
   deChamba: boolean
-  /** Lo que pidió ganar por semana, si lo dijo al aplicar. */
+  /** Lo que pidió ganar al mes, si lo dijo al aplicar. */
   sueldoDesde?: number
   sueldoHasta?: number
 }

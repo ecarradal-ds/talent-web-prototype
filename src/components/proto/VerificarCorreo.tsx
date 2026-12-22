@@ -3,14 +3,24 @@
 import { useState } from 'react'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { Alert, Button, Input } from '@/components/ds'
-import { correoValido } from '@/lib/perfil'
+import { correoValido, guardarPerfil } from '@/lib/perfil'
+import { ponerCorreoASolicitudes } from '@/lib/solicitudes'
+import { registrarCuenta, buscarCuenta } from '@/lib/cuentas'
 
 const LARGO_CODIGO = 4
 const soloDigitos = (t: string) => t.replace(/\D/g, '')
 
+/** Ya validado: queda en su perfil, en sus solicitudes (RH lo ve) y en su cuenta. */
+export function guardarCorreo(telefono: string, correo: string) {
+  guardarPerfil({ ...(telefono ? { telefono } : {}), correo, correoValidado: true })
+  ponerCorreoASolicitudes(telefono, correo)
+  const cuenta = buscarCuenta(telefono)
+  if (cuenta) registrarCuenta({ ...cuenta, correo })
+}
+
 /**
- * El correo se pide en un segundo paso, después del WhatsApp (que es la llave de la cuenta), y
- * también se valida: se escribe, se manda un código a ese correo y se confirma con él.
+ * El correo no se pide al postularse (con el WhatsApp basta, M-13): es opcional en su perfil y
+ * obligatorio en su ingreso. Se valida: se escribe, se manda un código a ese correo y se confirma con él.
  */
 export function VerificarCorreo({ inicial = '', onVerificado }: { inicial?: string; onVerificado: (correo: string) => void }) {
   const [correo, setCorreo] = useState(inicial)

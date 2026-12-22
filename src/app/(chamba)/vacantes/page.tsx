@@ -217,8 +217,8 @@ function Vacantes() {
               inputMode="search"
               value={busqueda}
               onChange={e => buscar(e.target.value)}
-              placeholder="Busca puesto o lugar"
-              aria-label="Buscar empleos por puesto o lugar"
+              placeholder="Busca vacante o lugar"
+              aria-label="Buscar empleos por vacante o lugar"
               leftIcon={<Search aria-hidden="true" />}
             />
           </div>

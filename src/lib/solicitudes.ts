@@ -21,7 +21,7 @@ export interface Solicitud {
   puestoId: string
   /** aaaa-mm-dd */
   fecha: string
-  /** Lo que le gustaría ganar por semana, si lo quiso decir. */
+  /** Lo que le gustaría ganar al mes, si lo quiso decir (CH-01: siempre mensual). */
   sueldoDesde?: number
   sueldoHasta?: number
   /** Qué tan lejos queda la sede de donde está, al postularse: lo ve RH en la web. */

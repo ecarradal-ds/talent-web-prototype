@@ -74,7 +74,7 @@ la pantalla lo dice con todas sus letras.
 | `/entrar` | Entrar con el celular: código por WhatsApp y, si es alguien nuevo, su nombre | Los dos |
 | `/vacantes` | Buscador, cuántas vacantes hay y la lista con sueldo y horario | Los dos |
 | `/vacantes/[id]` | La vacante: sueldo, horario, escucharla, descripción, qué vas a hacer, experiencia y habilidades, qué necesitas, qué te ofrecemos, cómo es el proceso y «Me interesa» | Los dos |
-| `/vacantes/[id]/postularme` | La solicitud: a qué te postulas, tu experiencia en cada habilidad que pide, tus datos, CV o nota de voz, cancelar o confirmar | Los dos |
+| `/vacantes/[id]/postularme` | La solicitud: a qué te postulas (con sueldo y horario), escolaridad y años en cada habilidad (opcionales), nombre, celular y código; sueldo deseado al mes y CV o nota de voz, opcionales | Los dos |
 | `/mis-procesos` | Cada postulación, en qué va y cuándo empezó | Empleado |
 | `/mis-procesos/[id]` | El proceso: qué sigue o por qué no siguió, y cada etapa con su fecha | Con cuenta |
 | `/mis-procesos/[id]/documentos` | Los papeles del alta, uno por uno, con su avance | Con cuenta |
@@ -82,7 +82,7 @@ la pantalla lo dice con todas sus letras.
 | `/mis-procesos/[id]/contrato` | El contrato por partes, y dónde se firma | Con cuenta |
 | `/mis-procesos/[id]/induccion` | Los tres videos de la inducción | Con cuenta |
 | `/mi-perfil` | Lo que cuentas de ti y tus datos | Con cuenta |
-| `/mi-perfil/datos` | Lo que contaste y tus documentos, para revisar o cambiar | Con cuenta |
+| `/mi-perfil/datos` | Lo que contaste (arriba) y, plegado, «Adelanta tus papeles (opcional)» | Con cuenta |
 | `/ayuda` | Las dudas que más llegan | Los dos |
 
 Arriba de la lista va una sola línea con cuántos empleos hay («13 empleos»). Con ubicación y
@@ -233,14 +233,26 @@ prometemos aquí es lo mismo que va a leer allá.
 
 ## Seguir un proceso
 
-Cuando el proceso llega a la oferta, el «Qué sigue» se cambia por **la oferta misma**
+**Lo que le toca hacer va dentro de su paso** (M-21, revisión del 2026-12-15): verificar su
+identidad, aceptar su entrevista, contestar su oferta y dejar listo su ingreso salen dentro del
+paso que toca en «Tu proceso», siempre en el mismo lugar; no como aviso arriba ni barra pegada
+abajo. Arriba solo queda el estado (proceso cerrado, «Ya trabajas en Daystore» o «Qué sigue»
+mientras no le toca nada). Al pasar a «Llamada» dice «Espera nuestra llamada»; «Tuviste tu
+llamada con RH» sale hasta que RH la pasa al siguiente paso (M-18). 
+
+**La identidad que coincide pasa sola (K-05, prueba del 2026-12-18).** La verificación antes de la entrevista es
+solo **CURP + foto de su INE** (OCR); el RFC ya no se pide aquí (CH-14). Al mandarla, si la CURP está bien escrita y
+no hay alerta, el paso queda **«Identidad verificada»** («Tu INE y tu CURP coinciden. Lo que sigue es tu
+entrevista») sin esperar a RH; en People la etapa avanza sola. Si RH la aprueba a mano dice lo mismo. Solo si hay
+alerta dice «Revisando tu identidad». Quién decide: `estadoIdentidad` en `src/lib/identidad.ts` (lee
+`identidadValidada`, `docs.ine` y el flag opcional `identidadEnRevision` del puente).
+
+Cuando el proceso llega a la oferta, el paso «Oferta» trae **la oferta misma**
 (`src/components/proto/TuOferta.tsx`): puesto, sueldo, horario, dónde, cuándo empieza y qué
 se le entrega, con la fecha límite para contestar. **Siempre con cifra**: en una oferta el
-sueldo ya está decidido, así que ningún puesto llega aquí sin él. También se puede
-**escuchar completa**, dicha de corrido como se la diría alguien por teléfono, para quien se
-le dificulta leer.
+sueldo ya está decidido, así que ningún puesto llega aquí sin él. Sin bocina en el título (M-24).
 
-Abajo, pegadas arriba del menú, las tres salidas:
+Arriba de la oferta, debajo de la fecha límite, las tres salidas:
 
 - **Acepto**: el proceso pasa a «Ya quedaste», y en el tablero de RH a «Pasa a alta».
 - **No puedo**: pregunta por qué, con cuatro razones de un toque y espacio para escribir otra.
@@ -266,6 +278,11 @@ cuántos lleva y el botón para subirlos. La pantalla
 dónde se saca —«La hoja de tu CURP. Se baja gratis de la página del gobierno»— y los
 delicados dicen para qué los queremos: «Solo la usamos para depositarte tu sueldo».
 
+**RFC y constancia fiscal hasta el ingreso (CH-14).** El RFC y la constancia de situación fiscal (validada con
+el SAT leyendo su QR) se piden solo aquí, a quien ya se va a contratar: así no se consulta al SAT por cada
+postulante. El RFC va en el mismo renglón que la constancia (`TuRfc` en `src/components/proto/TuIdentidad.tsx`) y
+cuenta en el avance del ingreso. Si ya los adelantó en su perfil y la constancia quedó validada, aquí salen listos.
+
 Los **documentos base** —INE, CURP, NSS y constancia de situación fiscal— no se piden aquí:
 son de la persona, no del proceso, y viven en su perfil. Va en las dos direcciones: los suba
 donde los suba, quedan en el perfil y cuentan en los dos lados. Lo que un teléfono tenga
@@ -277,7 +294,12 @@ sí son de este puesto y salen aquí. `dondeVive` en `src/lib/documentos.ts` es 
 Cuáles se piden sale del catálogo: cada puesto trae su lista y `tiposDocumento` dice qué es
 cada uno. Las explicaciones para el candidato están en `src/data/documentos.ts` y lo que va
 subiendo, en `src/lib/documentos.ts`. Se puede dejar a medias y seguir después; «Mandar mis
-documentos» se prende hasta que están todos.
+documentos» se prende hasta que están todos, y arriba del botón dice qué falta. Igual en cada
+campo que lo apaga: la CURP y el RFC a medias dicen cuántos caracteres faltan (M-22).
+
+La **selfie**, después de tomarla, se manda revisar con **«Verificar foto»** (M-27): dice «Tu foto
+cumple» y entonces «Usar esta foto», o qué arreglar. Qué se revisa solo y qué necesita un detector
+de rostro en el producto está en el encabezado de `src/lib/selfie.ts`.
 
 Cada documento se puede **tomar con la cámara**, y ese es el botón de arriba: casi nadie trae
 el archivo en el teléfono, trae el papel. La cámara sale con un **marco** y, al tomarla, le
@@ -292,8 +314,10 @@ Nada se sube: igual que con el CV, solo se queda el nombre del archivo.
 
 Al quedar, su proceso deja de ser una espera y se vuelve una lista: `/mis-procesos/[id]/ingreso`,
 que se llama **«Datos faltantes»** mientras falte algo y «Tu primer día» cuando ya no.
-Son **seis cosas** —sus documentos, a quién llamamos si algo pasa, dónde se le deposita, su
-talla de uniforme, leer su contrato y ver su inducción— con su avance y dichas como se dicen:
+Son **sus documentos y su selfie** (un solo renglón, M-25: los dos se suben en la misma pantalla),
+**su correo** (obligatorio aquí; al postularse ya no se pide, M-13), a quién llamamos si algo pasa,
+dónde se le deposita y **sus tallas de uniforme y de calzado** (a todos, aunque el puesto no dé
+uniforme ni botas, M-26), con su avance y dichas como se dicen:
 **«Te falta 1 cosa para tu primer día»** (`comoVaElIngreso` en `src/lib/ingreso.ts`). Lo que
 ya está se palomea y deja de estorbar.
 
@@ -301,6 +325,18 @@ Esto es lo que hoy se captura a mano el día del alta, con la persona parada enf
 son dos datos —el contacto, la cuenta, la talla— se llena **ahí mismo**, sin cambiar de
 pantalla (`src/components/proto/DatosDeIngreso.tsx`). La CLABE se pide de 18 dígitos y se
 dice para qué: «Solo la usamos para depositarte tu sueldo».
+
+**Datos del expediente (2026-12-17).** Se suman los datos que pide el expediente del colaborador en People
+y que ningún documento trae, con los **mismos catálogos** que allá (`src/data/ingreso.ts`):
+- **«Sobre ti»**: estado civil y escolaridad (la de su perfil ya viene elegida; carrera opcional si es licenciatura o posgrado).
+- **«Tu domicilio»**: formato estándar (calle, número exterior e interior, código postal, colonia, municipio o alcaldía,
+  estado; país México), «como viene en tu comprobante»; RH lo revisa contra él. La colonia de su perfil ya viene escrita.
+- **Emergencia y beneficiario** en una sola pantalla, con «Es la misma persona» marcado; el celular de emergencia no puede ser el suyo.
+- **Cuenta**: el banco sale de los 3 primeros dígitos de la CLABE y se valida su dígito verificador; solo si el banco no se
+  reconoce se elige de la lista.
+
+Todo viaja a People por el puente (`detalleIngreso`: `personales`, `domicilio`, `beneficiario`) y llega a su expediente
+(Ficha → Expediente → Datos personales). Relación dato-documento: artifact «Datos del colaborador por documento».
 
 El **contrato** se lee por partes (`/mis-procesos/[id]/contrato`), cada una en su idioma: para
 quién va a trabajar, qué va a hacer y dónde, cuánto y cuándo se le paga, sus prestaciones, su
@@ -329,14 +365,23 @@ documentos quedan, vienen dos pasos más, que viven en Chamba y no en el catálo
 ### Mi perfil, lo que sube tu match
 
 El perfil no es una ficha de solo lectura: es lo que la persona cuenta de sí misma, y **nada
-es obligatorio**. Mientras falte algo, arriba va «Aumenta tu match», una barra de seis partes
-que sube con cada cosa que llena —dónde vive, su experiencia, días, turnos, en qué ha
-trabajado y al menos un documento—; cuando están las seis, la barra se va y queda un renglón
-que dice «Tu perfil está completo».
+es obligatorio**. Mientras falte algo, arriba va **la invitación** (CH-02, `InvitaPerfil`):
+«Completa tus datos y consigue chamba más rápido: RH ve primero los perfiles completos», con su
+barra de avance; toda la tarjeta lleva a «Mis datos». Es la misma invitación del «¡Listo!» al
+postularse y del pie de Mis procesos (solo mientras busca chamba): **una por pantalla**, nunca
+dos. Cuando está completo, la invitación se va y queda «Tu perfil está completo» con la tarjeta
+«Mis datos y documentos · Ver mis datos».
 
-**El formulario no vive en el perfil**: debajo va la puerta a `/mi-perfil/datos`, una tarjeta
-**«Mis datos y documentos»** como las de la app de RH, con su icono y su enlace —«Completar
-mis datos» mientras falte algo, «Ver mis datos» cuando ya está—. En la web lleva además una
+**Mis datos más corto (CH-22).** Arriba solo lo que ayuda a encontrarle chamba: dónde vive, su
+experiencia (voz o CV) y en qué ha trabajado, escolaridad, días y turnos. Lo demás —correo,
+selfie, CURP, INE, NSS y la constancia fiscal con su RFC— va plegado en **«Adelanta tus papeles
+(opcional)»**. Ahí la constancia dice «Valida tu identidad y destaca con RH»: si la valida con el
+SAT, el ingreso ya no se la pide. Al quedar en una vacante, el bloque se abre solo y se llama
+«Tus papeles para el ingreso».
+
+**El formulario no vive en el perfil**: la puerta a `/mi-perfil/datos` es la invitación mientras falte
+algo y, ya completo, una tarjeta **«Mis datos y documentos»** como las de la app de RH, con su icono y
+«Ver mis datos». En la web lleva además una
 línea de qué hay adentro; en el teléfono no, porque ahí ocuparía media pantalla para decir lo
 que el título ya dice. Así el perfil es una pantalla corta —quién eres, cómo vas, tu contacto
 y tus avisos— y llenar es un trabajo aparte, con su propia pantalla
@@ -347,12 +392,12 @@ en el teléfono y muchas veces de pie. La experiencia vive en **una sola secció
 hasta cinco minutos o se sube el CV, con una de las dos basta y por eso cuenta una vez en la
 barra. En cuanto da una de las dos, los botones se van y queda solo lo que
 dio con su bote de basura: para cambiarlo, lo borra y pone otro. Así no se acumulan dos
-versiones de lo mismo ni hay que decidir cuál vale. Y los documentos base —INE, CURP, NSS y
-constancia de situación fiscal— viven aquí como **«Mejora tus posibilidades (opcional)»**: no
+versiones de lo mismo ni hay que decidir cuál vale. Y los documentos base —INE, NSS y
+constancia de situación fiscal— viven aquí, en **«Adelanta tus papeles (opcional)»**: no
 hay una sección aparte de Documentos.
 
 Son opcionales mientras nadie se los pida. Cuando RH da el **visto bueno** y el proceso llega
-a «Ya quedaste», el bloque se llama «Tus documentos», avisa cuántos faltan para seguir, y
+a «Ya quedaste», el bloque se abre solo, se llama «Tus papeles para el ingreso», avisa cuántos faltan, y
 Mis procesos manda «Para seguir, completa tus documentos en tu perfil» **al perfil**, no
 a otra pantalla: son los mismos de siempre y están en el mismo lugar de siempre. El renglón de cada documento es el
 mismo de las dos pantallas (`src/components/proto/SubirDocumento.tsx`).
@@ -495,7 +540,7 @@ que no se dio.
 
 `/tablero` enseña la bolsa como la vería quien recluta: los candidatos que ya traía el
 catálogo, más los que acaban de aplicar desde Chamba, marcados **Nueva** y con lo que
-pidieron ganar. Se llega desde la barra amarilla de prototipo.
+pidieron ganar al mes. Se llega desde la barra amarilla de prototipo.
 
 Está para poder ver el único criterio que no se aprecia desde el teléfono: que la postulación
 **llega al instante**. Con las dos pantallas abiertas en pestañas distintas, aplicar en una
@@ -505,15 +550,27 @@ No es el tablero de verdad —ese vive en People— y **se va cuando esto hable 
 
 ## Postularse
 
-«Postularme» lleva a `/vacantes/[id]/postularme`, que es una sola pantalla:
+«Me interesa» lleva a `/vacantes/[id]/postularme`. **Postularse = nombre + celular + código de
+WhatsApp** (CH-02, prueba del 2026-12-18): con eso queda la solicitud y la cuenta. Lo demás es
+opcional. Va en dos pantallas con barra de avance:
 
-Aplicar **crea la cuenta**: con nombre, celular y un código de cuatro números ya quedó la
-solicitud y la persona entró. Lo demás es opcional.
+1. **Te postulas a**: la vacante, la sede, el sueldo y **el horario**, que dice primero si es
+   «Turno nocturno» o «Turno rotativo» (`horarioDicho` en `src/data/catalogos.ts`; «6x1» se dice
+   «6 días y 1 de descanso»). Por eso **ya no se pregunta qué turno quiere**. Debajo, su
+   **escolaridad** (viene puesta si ya la dio) y **sus años en cada habilidad** que pide la vacante:
+   **solo números enteros** (teclado numérico, paso 1, sin punto ni decimales; 0 si aún no tiene).
+2. **Tus datos**: nombre y apellido y celular con WhatsApp (10 dígitos). **Ya no hay estado ni
+   ciudad**: cambiaban la vacante sin avisar; se postula a la vacante que abrió y a ninguna otra.
+   **¿Cuánto quieres ganar al mes?**: Desde y Hasta, **siempre al mes** (CH-01), opcional, con
+   «La vacante paga hasta $X al mes» si la vacante enseña su sueldo. Si solo dice «Desde», se manda
+   como rango de una sola cantidad. Luego su experiencia (CV o nota de voz, opcional) y el aviso de
+   privacidad en corto.
+3. **El código**, de cuatro números, que confirma el celular y crea la cuenta. A quien ya entró
+   con ese mismo celular no se le pide: el botón dice «Aplicar con mi perfil».
 
-**Con cuenta no se llena nada**: en vez del formulario sale una tarjeta que dice «Usamos tu
-perfil de Chamba. No tienes que llenar nada otra vez», con su nombre y su celular, un
-«Cambiar mis datos» por si quiere el formulario completo, y un solo botón: **Aplicar con mi
-perfil**.
+**Con cuenta, los datos ya vienen puestos**: en el paso 2 sale «Usamos tu perfil de Chamba» con su
+nombre y su celular, un «Cambiar mis datos» y el sueldo deseado al mes. El correo no se pide al
+postularse: es opcional en su perfil y obligatorio en su ingreso (M-13).
 
 **A la misma vacante no se postula dos veces.** Si ya lo hizo, tanto la vacante como la
 solicitud lo dicen y la llevan a su proceso; y si ese proceso ya se cerró, también se lo
@@ -521,36 +578,10 @@ dicen (`useProcesoDeVacante` en `src/lib/misProcesos.ts`). En la lista de vacant
 lleva «Ya te postulaste» (o «Ya quedaste») y abre su proceso en vez de la vacante
 (`useProcesosPorVacante`, la misma fuente).
 
-1. **Te postulas a**: puesto, sede y sueldo, para que no haya duda de a qué le va a dar
-   confirmar.
-2. **Tus datos**: nombre y apellido, celular con WhatsApp (10 dígitos), correo
-   **obligatorio** —por ahí van la cita, la oferta y el contrato—, y el
-   estado y la ciudad donde se postula. A quien ya entró le vienen puestos nombre y celular.
-3. **Estado y ciudad**: son selectores con las sedes donde ese mismo puesto está abierto, así
-   que quien ve «Operador de reparto» puede elegir entre Tlalpan, Naucalpan, Coacalco o
-   Gustavo A. Madero. Al cambiarlos, la tarjeta de arriba y el mensaje final siguen la sede
-   elegida.
-4. **¿Cuánto te gustaría ganar?**: un rango, Desde y Hasta, **por semana**. Opcional; se
-   guarda con la solicitud para que quien recluta lo vea.
-5. **Tu experiencia**: subir el CV o grabar una nota de voz, y se puede dejar en blanco.
-   En cuanto da uno, el otro se guarda y queda a la vista lo que dio, con su bote de basura:
-   para cambiarlo, lo borra. Mucha de esta gente no tiene CV, por eso la nota de voz pesa igual
-   (`src/components/proto/MiExperiencia.tsx`).
-6. **El aviso de privacidad, en corto**: no es una palomita que bloquee, es una línea que
-   dice qué se acepta al continuar, con el aviso completo a un toque
-   (`src/components/proto/AvisoPrivacidad.tsx`).
-7. **Cancelar o Continuar**, pegados arriba del menú. Continuar se prende con nombre y
-   celular a 10 dígitos y un correo que se vea entero (`correoValido`, en
-   `src/lib/perfil.ts`); el nombre pide apellido y el rango solo se revisa si escribió algo.
-   El correo se guarda en su perfil, así que a la siguiente ya viene puesto; a quien entró
-   antes de que lo pidiéramos se le pide ahí mismo, dentro de «Usamos tu perfil de Chamba».
-8. **El código**, de cuatro números, que confirma el celular y crea la cuenta. A quien ya
-   entró con ese mismo celular no se le pide: el botón dice «Aplicar» y listo.
-
-Al confirmar se ve **«¡Listo!»** con a qué se postuló, lo que pidió ganar si lo dijo, y **qué
-sigue**: los tres pasos que vienen, con el celular al que le vamos a escribir. Como la cuenta
-ya quedó, de ahí se va directo a Mis procesos. Nada se guarda ni se envía: **la grabación es simulada** (corre el cronómetro, no se
-pide el micrófono) y del CV solo se queda el nombre del archivo.
+Al confirmar se ve **«¡Listo!»** con a qué se postuló, lo que pidió ganar **al mes** si lo dijo,
+la invitación a completar su perfil (si le falta algo) y **qué sigue**: los tres pasos que vienen,
+con el celular al que le vamos a escribir. De ahí se va directo a Mis procesos. Nada se envía:
+**la grabación es simulada** y del CV solo se queda el nombre del archivo.
 
 ## UX de Chamba
 
@@ -562,6 +593,9 @@ tecnológicos. De ahí las reglas:
 - Sin contraseña: celular con WhatsApp y código.
 - Documentos solo cuando hacen falta, no antes.
 - Poder escuchar en vez de leer.
+- Glosario (P-01): **vacante** (no «puesto» ni «plaza» como objeto), **sede** (no «sucursal»), **lugares** (no
+  «plazas»), **verificación de identidad**, **ingreso**. Sin jerga interna para el candidato (Dayclock → «reloj
+  checador», códigos de decisión, Odoo).
 
 ## Arreglos al design system
 

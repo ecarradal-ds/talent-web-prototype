@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useIdDeRuta } from '@/lib/idDeRuta'
-import { Briefcase, Check, Clock, Gift, MapPin, Package, Wallet } from 'lucide-react'
+import { Award, Briefcase, Check, Clock, Gift, GraduationCap, IdCard, MapPin, Package, Wallet } from 'lucide-react'
 import { Alert, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { TituloPantalla } from '@/components/proto/TituloPantalla'
@@ -16,6 +16,7 @@ import { comoEsElProceso } from '@/data/procesos'
 import { bajaDe, usePuente, vacantesDe } from '@/lib/puente'
 import { kmDe, minutosDe, nivelKm, textoMinutos } from '@/data/vacantes'
 import { habilidadesDe, textoAnios } from '@/lib/habilidades'
+import { ordenarRequisitos } from '@/lib/requisitos'
 
 // En Next 16 los params de una página cliente se leen con useParams(), no con props.
 export default function VacantePage() {
@@ -54,7 +55,17 @@ export default function VacantePage() {
   const km = ubicacion ? Math.round(kmDe(v.puesto.id)) : undefined
   // Experiencia y habilidades que pide RH, con los años mínimos si los puso.
   const pedidas = habilidadesDe(v.puesto)
-  const habilidadDicha = (h: { nombre: string; anios?: number }) => (h.anios ? `${h.nombre} · ${textoAnios(h.anios)}` : h.nombre)
+  // Sin años mínimos: no es requisito, solo suma. Se dice «deseable» para que no se vea vacío.
+  const habilidadDicha = (h: { nombre: string; anios?: number }) => `${h.nombre} · ${h.anios ? textoAnios(h.anios) : 'deseable'}`
+  const req = ordenarRequisitos(v.puesto)
+  // La experiencia junta la que pide la lista («6 meses en almacén») y las habilidades con sus años.
+  const experiencia = [...req.experiencia, ...pedidas.map(habilidadDicha)]
+  const listasDeRequisitos = [
+    { etiqueta: 'Certificaciones', icono: Award, items: req.certificaciones },
+    { etiqueta: req.licencias.length === 1 ? 'Licencia' : 'Licencias', icono: IdCard, items: req.licencias },
+    { etiqueta: 'Experiencia', icono: Briefcase, items: experiencia },
+  ].filter(l => l.items.length > 0)
+  const hayRequisitos = Boolean(req.escolaridad) || listasDeRequisitos.length > 0 || req.otros.length > 0
   const descripcion = descripcionDe(v.puesto.nombre)
   const ofrecemos = queOfrecemos(v)
   const proceso = comoEsElProceso()
@@ -66,8 +77,11 @@ export default function VacantePage() {
     `Horario: ${v.horario}.`,
     descripcion.resumen,
     descripcion.funciones.length ? `Qué vas a hacer: ${descripcion.funciones.join('. ')}.` : '',
-    pedidas.length ? `Experiencia y habilidades: ${pedidas.map(h => (h.anios ? `${h.nombre}, ${textoAnios(h.anios).replace('+', ' o más')}` : h.nombre)).join('. ')}.` : '',
-    `Qué necesitas: ${v.puesto.requisitos.join('. ')}.`,
+    req.escolaridad ? `Escolaridad mínima: ${req.escolaridad}.` : '',
+    req.certificaciones.length ? `Certificaciones: ${req.certificaciones.join(', ')}.` : '',
+    req.licencias.length ? `Licencia: ${req.licencias.join(', ')}.` : '',
+    experiencia.length ? `Experiencia: ${[...req.experiencia, ...pedidas.map(h => (h.anios ? `${h.nombre}, ${textoAnios(h.anios).replace('+', ' o más')}` : `${h.nombre}, deseable`))].join('. ')}.` : '',
+    req.otros.length ? `También: ${req.otros.join('. ')}.` : '',
     `Qué te ofrecemos: ${ofrecemos.join('. ')}.`,
   ].filter(Boolean).join(' ')
 
@@ -96,7 +110,7 @@ export default function VacantePage() {
     <>
       {sesion && (
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-          Usamos tu perfil: no llenas nada otra vez.
+          Usamos tu perfil: tus datos ya vienen puestos.
         </p>
       )}
       <Button size="lg" fullWidth onClick={() => router.push(`/vacantes/${v.puesto.id}/postularme`)}>
@@ -191,30 +205,54 @@ export default function VacantePage() {
           </>
         )}
 
-        {/* Lo que pide RH en experiencia va antes que los demás requisitos. */}
-        {pedidas.length > 0 && (
+        {/*
+          Lo que pide RH, cada cosa con su nombre (M-12): escolaridad, certificaciones, licencias y luego la
+          experiencia (la de la lista y las habilidades con sus años). Lo que no se reconoce va al final.
+        */}
+        {hayRequisitos && (
           <>
-            <h3 className={`mt-6 ${titulo}`}>Experiencia y habilidades</h3>
-            <ul className="mt-2 flex flex-col gap-2">
-              {pedidas.map(h => (
-                <li key={h.nombre} className="flex items-start gap-2 text-base text-slate-700 dark:text-slate-200">
-                  <Briefcase className="mt-1 w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-                  {habilidadDicha(h)}
-                </li>
+            <h3 className={`mt-6 ${titulo}`}>Qué necesitas</h3>
+            <dl className="mt-2 flex flex-col gap-3 text-base text-slate-700 dark:text-slate-200">
+              {req.escolaridad && (
+                <div className="flex items-start gap-2">
+                  <GraduationCap className="mt-1 w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <dt className="inline font-semibold text-slate-900 dark:text-slate-100">Escolaridad mínima: </dt>
+                    <dd className="inline">{req.escolaridad}</dd>
+                  </div>
+                </div>
+              )}
+              {listasDeRequisitos.map(l => (
+                <div key={l.etiqueta} className="flex items-start gap-2">
+                  <l.icono className="mt-1 w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <dt className="font-semibold text-slate-900 dark:text-slate-100">{l.etiqueta}:</dt>
+                    <dd>
+                      <ul className="mt-1 flex flex-col gap-1">
+                        {l.items.map(x => (
+                          <li key={x} className="flex items-start gap-2">
+                            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400 dark:bg-slate-500" aria-hidden="true" />
+                            {x}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                </div>
               ))}
-            </ul>
+            </dl>
+            {req.otros.length > 0 && (
+              <ul className="mt-3 flex flex-col gap-2">
+                {req.otros.map(r => (
+                  <li key={r} className="flex items-start gap-2 text-base text-slate-700 dark:text-slate-200">
+                    <Check className="mt-1 w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         )}
-
-        <h3 className={`mt-6 ${titulo}`}>Qué necesitas</h3>
-        <ul className="mt-2 flex flex-col gap-2">
-          {v.puesto.requisitos.map(r => (
-            <li key={r} className="flex items-start gap-2 text-base text-slate-700 dark:text-slate-200">
-              <Check className="mt-1 w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
-              {r}
-            </li>
-          ))}
-        </ul>
 
         <h3 className={`mt-6 ${titulo}`}>Qué te ofrecemos</h3>
         <ul className="mt-2 flex flex-col gap-2 pb-2">

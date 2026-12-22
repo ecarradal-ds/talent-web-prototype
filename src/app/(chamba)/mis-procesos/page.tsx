@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Briefcase, CalendarClock, ChevronRight, MapPin } from 'lucide-react'
 import { Badge, Button, Card } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
+import { AccionesPendientes } from '@/components/proto/AccionesPendientes'
+import { InvitaPerfil } from '@/components/proto/InvitaPerfil'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
 import { nombreEtapa, varianteEtapa } from '@/data/usuario'
@@ -107,6 +109,9 @@ function MisProcesos() {
       DOCUMENTOS_BASE.includes(d.id) && !archivoDe(entregas, c.id, d.id))
   })
 
+  // Mientras busca chamba, una sola invitación a completar su perfil (CH-02). A quien ya quedó o ya trabaja aquí, no.
+  const buscando = !sesion?.esEmpleado && !todos.some(c => !cierreDe(c) && ['a-alta', 'firma', 'contratado'].includes(c.etapa))
+
   return (
     <>
       <Encabezado buscador="procesos" />
@@ -116,6 +121,9 @@ function MisProcesos() {
           <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
             Aquí ves en qué va cada vacante a la que te postulaste.
           </p>
+
+          {/* Lo que RH le pidió (corregir un documento, encuesta de salida…): siempre arriba y igual. */}
+          <AccionesPendientes procesos={todos} conPuesto className="mt-4 flex flex-col gap-2" />
 
           {/* Lo único que no se arregla dentro del proceso: sus papeles están en el perfil. */}
           {faltanEnPerfil && (
@@ -148,6 +156,8 @@ function MisProcesos() {
               ))}
             </div>
           )}
+
+          {buscando && !faltanEnPerfil && misPostulaciones.length > 0 && <InvitaPerfil className="mt-6" />}
         </main>
       </SoloConCuenta>
     </>

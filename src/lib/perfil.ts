@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react'
 export interface Perfil {
   /** De quién es, para que quien recluta sepa a qué candidato pertenece. */
   telefono: string
-  /** Su correo: se pide en un segundo paso, después del WhatsApp, y se valida. Por ahí van las citas y la oferta. */
+  /** Su correo: opcional en su perfil y obligatorio en su ingreso (no se pide al postularse). Se valida con un código. */
   correo?: string
   /** Si ya lo validó con el código que le llegó al correo. */
   correoValidado?: boolean
@@ -27,6 +27,17 @@ export interface Perfil {
   oficios: string[]
   /** Nombre del archivo de su CV, si lo subió. */
   cv?: string
+  /** Su CURP y su RFC: los escribe al verificar su identidad (D-37) y se comparan con su INE. */
+  curp?: string
+  rfc?: string
+  /** Cuándo quedó verificada su identidad con el SAT (subió su constancia y se leyó su QR). Opcional: le da más puntos. */
+  satVerificado?: string
+  /**
+   * Su selfie, tomada en vivo con la cámara (nunca subida de la galería): foto en JPEG como data URL y cuándo se tomó.
+   * Es la foto que va a su expediente en Odoo y la que usa Dayclock para reconocerla al checar. Opcional para buscar
+   * chamba (le sube el match); obligatoria para cerrar su alta.
+   */
+  selfie?: { foto: string; tomada: string }
 }
 
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -86,6 +97,10 @@ function normalizar(p: Partial<Perfil>): Perfil {
     turnos: Array.isArray(p.turnos) ? p.turnos : [],
     oficios: Array.isArray(p.oficios) ? p.oficios : [],
     cv: p.cv,
+    curp: p.curp,
+    rfc: p.rfc,
+    satVerificado: p.satVerificado,
+    selfie: p.selfie && typeof p.selfie.foto === 'string' && p.selfie.foto.startsWith('data:image/') ? p.selfie : undefined,
   }
 }
 
@@ -139,7 +154,7 @@ export const alternar = (lista: string[], valor: string) =>
   lista.includes(valor) ? lista.filter(x => x !== valor) : [...lista, valor]
 
 /**
- * Qué tan completo está. Son seis cosas y todas valen lo mismo: ninguna es obligatoria, pero
+ * Qué tan completo está. Son ocho cosas y todas valen lo mismo: ninguna es obligatoria, pero
  * cada una le ayuda a quien va a decidir. La experiencia cuenta una sola vez, la haya
  * contado por voz o con su CV: son dos caminos para lo mismo, no dos requisitos.
  */
@@ -151,6 +166,10 @@ export function queTanCompleto(p: Perfil, documentosBase: number) {
     p.turnos.length > 0,
     p.oficios.length > 0,
     documentosBase > 0,
+    // La selfie: si ya la tiene, el día que quede ya no se le pide.
+    Boolean(p.selfie),
+    // El correo (M-13): ya no se pide al postularse; si lo valida aquí, el día que quede ya no se le pide.
+    Boolean(p.correo && p.correoValidado),
   ]
   return { listos: partes.filter(Boolean).length, total: partes.length }
 }

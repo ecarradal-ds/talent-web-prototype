@@ -13,6 +13,8 @@ export interface Entrega {
   archivos: Record<string, string>
   /** Cuando ya los mandó a revisar. */
   enviado?: string
+  /** El momento exacto (ms) del último envío: si RH le pide corregir y los vuelve a mandar el mismo día, cuenta como envío nuevo. */
+  enviadoMs?: number
 }
 
 const CLAVE = 'chamba-documentos'
@@ -72,7 +74,7 @@ const hoy = () => {
 
 export function mandarDocumentos(proceso: string) {
   const m = leer()
-  escribir({ ...m, [proceso]: { ...deProceso(m, proceso), enviado: hoy() } })
+  escribir({ ...m, [proceso]: { ...deProceso(m, proceso), enviado: hoy(), enviadoMs: Date.now() } })
 }
 
 /**

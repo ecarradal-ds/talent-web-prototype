@@ -31,6 +31,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     ref
   ) => {
     const currentLength = typeof value === 'string' ? value.length : 0
+    // Sin id propio se genera uno: si no, la etiqueta no queda ligada al campo (lectores de pantalla y getByLabel).
+    const autoId = React.useId()
+    const id = props.id ?? autoId
 
     const resizeClass = {
       none: 'resize-none',
@@ -43,7 +46,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <div className="w-full">
         {label && (
           <label
-            htmlFor={props.id}
+            htmlFor={id}
             className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5"
           >
             {label}
@@ -73,19 +76,20 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={
             error
-              ? `${props.id}-error`
+              ? `${id}-error`
               : helperText
-              ? `${props.id}-helper`
+              ? `${id}-helper`
               : undefined
           }
           {...props}
+          id={id}
         />
 
         <div className="flex items-center justify-between mt-1.5 min-h-[1.25rem]">
           <div className="flex-1">
             {error && (
               <p
-                id={`${props.id}-error`}
+                id={`${id}-error`}
                 className="text-sm text-red-500 dark:text-red-400 animate-fade-in"
                 role="alert"
               >
@@ -94,7 +98,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             )}
             {!error && helperText && (
               <p
-                id={`${props.id}-helper`}
+                id={`${id}-helper`}
                 className="text-sm text-slate-500 dark:text-slate-400"
               >
                 {helperText}

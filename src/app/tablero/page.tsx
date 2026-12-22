@@ -10,7 +10,7 @@ import { useMisProcesos } from '@/lib/misProcesos'
 import { useUsuario } from '@/context/UsuarioContext'
 import { reloj } from '@/components/proto/MiExperiencia'
 import { archivoDe, clavePerfil, entregaDe, useEntregas } from '@/lib/documentos'
-import { cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
+import { cuantoFalta, datosIngreso, queFaltaParaEntrar, textoDomicilioCorto, useIngresos } from '@/lib/ingreso'
 import { documentosExtras } from '@/data/documentos'
 import { soloDigitos, varianteEtapa } from '@/data/usuario'
 import { preguntasDe, usePreguntas } from '@/lib/preguntas'
@@ -117,7 +117,7 @@ function CompletarElIngreso({ id, puestoId }: { id: string; puestoId?: string })
       </ul>
 
       {/* Lo que ya no hay que capturar a mano el día del alta. */}
-      {(ingreso.emergencia || ingreso.cuenta || ingreso.talla) && (
+      {(ingreso.emergencia || ingreso.cuenta || ingreso.talla || ingreso.personales || ingreso.domicilio) && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
           {ingreso.emergencia && (
             <div>
@@ -128,6 +128,24 @@ function CompletarElIngreso({ id, puestoId }: { id: string; puestoId?: string })
               </dd>
             </div>
           )}
+          {ingreso.beneficiario && (
+            <div>
+              <dt className="text-slate-500 dark:text-slate-400">Beneficiario</dt>
+              <dd className="break-words text-slate-900 dark:text-slate-100">{ingreso.beneficiario.nombre} · {ingreso.beneficiario.parentesco}</dd>
+            </div>
+          )}
+          {ingreso.personales && (
+            <div>
+              <dt className="text-slate-500 dark:text-slate-400">Sobre ti</dt>
+              <dd className="break-words text-slate-900 dark:text-slate-100">{ingreso.personales.estadoCivil} · {ingreso.personales.escolaridad}</dd>
+            </div>
+          )}
+          {ingreso.domicilio && (
+            <div>
+              <dt className="text-slate-500 dark:text-slate-400">Domicilio</dt>
+              <dd className="break-words text-slate-900 dark:text-slate-100">{textoDomicilioCorto(ingreso.domicilio)} · CP {ingreso.domicilio.cp}</dd>
+            </div>
+          )}
           {ingreso.cuenta && (
             <div>
               <dt className="text-slate-500 dark:text-slate-400">Depósito</dt>
@@ -136,10 +154,12 @@ function CompletarElIngreso({ id, puestoId }: { id: string; puestoId?: string })
               </dd>
             </div>
           )}
-          {ingreso.talla && (
+          {(ingreso.talla || ingreso.calzado) && (
             <div>
-              <dt className="text-slate-500 dark:text-slate-400">Uniforme</dt>
-              <dd className="text-slate-900 dark:text-slate-100">Talla {ingreso.talla}</dd>
+              <dt className="text-slate-500 dark:text-slate-400">Tallas</dt>
+              <dd className="text-slate-900 dark:text-slate-100">
+                {[ingreso.talla && `Uniforme ${ingreso.talla}`, ingreso.calzado && `Calzado ${ingreso.calzado}`].filter(Boolean).join(' · ')}
+              </dd>
             </div>
           )}
         </dl>
@@ -238,7 +258,7 @@ export default function TableroPage() {
                     <dt className="text-slate-500 dark:text-slate-400">Pide</dt>
                     <dd className="text-slate-900 dark:text-slate-100">
                       {sueldoDesde
-                        ? `${formatoMoneda(sueldoDesde)} a ${formatoMoneda(sueldoHasta ?? sueldoDesde)} por semana`
+                        ? `${formatoMoneda(sueldoDesde)} a ${formatoMoneda(sueldoHasta ?? sueldoDesde)} al mes`
                         : '—'}
                     </dd>
                   </div>
