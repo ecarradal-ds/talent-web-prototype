@@ -145,7 +145,7 @@ export function queFaltaParaEntrar(
     {
       id: 'domicilio',
       titulo: 'Tu domicilio',
-      detalle: i.domicilio ? textoDomicilioCorto(i.domicilio) : 'Como viene en tu comprobante',
+      detalle: i.domicilio ? textoDomicilioCorto(i.domicilio) : 'Sube tu comprobante y confirma tus datos',
       listo: Boolean(i.domicilio),
     },
     // Emergencia y beneficiario en una sola pantalla: casi siempre es la misma persona.

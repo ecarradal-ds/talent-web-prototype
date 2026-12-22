@@ -11,9 +11,10 @@ import { InvitaPerfil } from '@/components/proto/InvitaPerfil'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
 import { nombreEtapa, varianteEtapa } from '@/data/usuario'
-import { bajaDe } from '@/lib/puente'
+import { bajaDe, procesoWeb } from '@/lib/puente'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { useCierres } from '@/lib/cierre'
+import { useQueLeToca } from '@/lib/queHacer'
 import { archivoDe, useEntregas } from '@/lib/documentos'
 import { documentosDe } from '@/data/documentos'
 import { DOCUMENTOS_BASE } from '@/lib/perfil'
@@ -23,10 +24,14 @@ import { sedes } from '@/data/catalogos'
 import { cn } from '@/lib/utils'
 
 /** Renglón de proceso: en qué va, qué le toca y cuándo. Lo demás se cuenta al abrirlo. */
-function TarjetaProceso({ c, cierre }: { c: Proceso; cierre?: Rechazo }) {
+function TarjetaProceso({ c, cierre, leToca }: { c: Proceso; cierre?: Rechazo; leToca?: string }) {
   const puesto = puestos.find(p => p.id === c.puesto)
   const sede = sedes.find(s => s.id === puesto?.sede)
-  const paso = proximoPaso(c)
+  const cita = procesoWeb(c)?.entrevista
+  const paso = leToca ? { texto: leToca, pronto: true } : c.etapa === 'documentos' ? { texto: 'RH está revisando tu INE', pronto: false }
+    : c.etapa === 'entrevista' && cita?.resultado === 'paso' ? { texto: 'Pasaste tu entrevista: RH prepara tu oferta', pronto: false }
+    : c.etapa === 'entrevista' && cita && cita.estado !== 'reagendar' ? { texto: `Tu entrevista: ${cita.fecha.split('-').reverse().join('/')} a las ${cita.hora}`, pronto: true }
+    : proximoPaso(c)
   const baja = c.etapa === 'contratado' ? bajaDe(c.nombre) : undefined
 
   return (
@@ -93,6 +98,7 @@ function MisProcesos() {
     : todos
   const cierreDe = useCierres(misPostulaciones)
   const entregas = useEntregas()
+  const queLeToca = useQueLeToca(todos)
 
   /*
    * Los documentos base (INE, NSS, constancia) no viven en el proceso: viven en la
@@ -152,7 +158,7 @@ function MisProcesos() {
           ) : (
             <div className="mt-4 flex flex-col gap-3">
               {misPostulaciones.map(c => (
-                <TarjetaProceso key={c.id} c={c} cierre={cierreDe(c)} />
+                <TarjetaProceso key={c.id} c={c} cierre={cierreDe(c)} leToca={queLeToca(c)} />
               ))}
             </div>
           )}

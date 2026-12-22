@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { Button, Checkbox, Input, Select } from '@/components/ds'
 import { BANCOS, CALZADO, ESTADOS, ESTADOS_CIVILES, PARENTESCO_ANTERIOR, PARENTESCOS, TALLAS, bancoDeClabe, clabeValida } from '@/data/ingreso'
-import { escolaridades, nombreEscolaridad } from '@/data/catalogos'
-import { guardarIngreso, type Ingreso } from '@/lib/ingreso'
+import { escolaridades, nombreEscolaridad, tiposDocumento } from '@/data/catalogos'
+import { SubirDocumento } from '@/components/proto/SubirDocumento'
+import { archivoDe, ponerDocumento, useEntregas } from '@/lib/documentos'
+import { guardarIngreso, type Domicilio, type Ingreso } from '@/lib/ingreso'
 import { guardarPerfil, usePerfil } from '@/lib/perfil'
 import { formatoTelefono, soloDigitos } from '@/data/usuario'
 import { cn } from '@/lib/utils'
@@ -17,7 +19,7 @@ const parentescoDeHoy = (p?: string) => (p ? PARENTESCO_ANTERIOR[p] ?? p : '')
 /**
  * Los datos que se llenan en el momento: su correo, sobre ti, su domicilio, a quién llamamos (y su
  * beneficiario), dónde depositamos y sus tallas. Se llenan ahí mismo, sin cambiar de pantalla. Son los
- * que ningún documento trae (o que se confirman contra uno, como el domicilio), con los mismos catálogos
+ * que ningún documento trae (o que se confirman, como el domicilio, que sale de su comprobante), con los mismos catálogos
  * del expediente de People.
  */
 export function DatosDeIngreso({
@@ -46,6 +48,15 @@ export function DatosDeIngreso({
   const [cp, setCp] = useState(d0?.cp ?? '')
   const [municipio, setMunicipio] = useState(d0?.municipio ?? '')
   const [estado, setEstado] = useState(d0?.estado ?? '')
+  const [corrigiendo, setCorrigiendo] = useState(false)
+  const entregas = useEntregas()
+  const comprobante = archivoDe(entregas, proceso, 'domicilio')
+  const docDomicilio = tiposDocumento.find(t => t.id === 'domicilio')
+  // Lo que «se leyó» del comprobante. Simulado: calle y código postal de ejemplo, con la colonia de su perfil.
+  const leido: Domicilio = {
+    calle: 'Calle Morelos', numExterior: '12', colonia: perfil.colonia?.trim() || 'Centro', cp: '55700',
+    municipio: 'Coacalco de Berriozábal', estado: 'Estado de México', pais: 'México',
+  }
   const [telefono, setTelefono] = useState(ingreso.emergencia?.telefono ?? '')
   const [banco, setBanco] = useState(ingreso.cuenta?.banco ?? '')
   const [clabe, setClabe] = useState(ingreso.cuenta?.clabe ?? '')
@@ -252,8 +263,43 @@ export function DatosDeIngreso({
     )
   }
 
-  // Domicilio en el formato estándar (el mismo del expediente). Se revisa contra su comprobante.
+  // El domicilio no se captura: sale de su comprobante. Lo sube, ve lo que se leyó y lo confirma o lo corrige.
   if (que === 'domicilio') {
+    if (!comprobante && !d0) {
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400">Sube tu comprobante y de ahí tomamos tu domicilio. Tú solo lo confirmas.</p>
+          {docDomicilio && <SubirDocumento doc={docDomicilio} archivo={undefined} cambiar={a => ponerDocumento(proceso, 'domicilio', a)} />}
+        </div>
+      )
+    }
+    if (!corrigiendo) {
+      const d = d0 ?? leido
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{d0 ? 'Este es tu domicilio.' : 'Esto leímos de tu comprobante. ¿Está bien?'}</p>
+          <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
+            {([['Calle y número', `${d.calle} ${d.numExterior}${d.numInterior ? ` int. ${d.numInterior}` : ''}`], ['Colonia', d.colonia], ['Código postal', d.cp], ['Municipio o alcaldía', d.municipio], ['Estado', d.estado]] as const).map(([k, v]) => (
+              <div key={k} className={k === 'Calle y número' ? 'col-span-2' : undefined}>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">{k}</dt>
+                <dd className="text-base text-slate-900 dark:text-slate-100">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {!d0 && <p className="text-xs text-slate-500 dark:text-slate-400">Prototipo: la lectura es de ejemplo.</p>}
+          <Button size="lg" fullWidth onClick={() => { if (!d0) guardarIngreso(proceso, { domicilio: leido }); cerrar() }}>Está bien</Button>
+          <Button
+            size="lg" fullWidth variant="outline"
+            onClick={() => {
+              setCalle(d.calle); setNumExt(d.numExterior); setNumInt(d.numInterior ?? ''); setColonia(d.colonia)
+              setCp(d.cp); setMunicipio(d.municipio); setEstado(d.estado); setCorrigiendo(true)
+            }}
+          >
+            Corregir
+          </Button>
+        </div>
+      )
+    }
     const cpDig = soloDigitos(cp)
     const falta = calle.trim().length < 3 ? 'Escribe tu calle'
       : !numExt.trim() ? 'Escribe tu número exterior (o S/N)'
@@ -265,7 +311,7 @@ export function DatosDeIngreso({
     return (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Escríbelo como viene en tu comprobante de domicilio: RH lo revisa contra él.
+          Corrige lo que no coincida con tu comprobante.
         </p>
         <Input label="Calle" size="lg" value={calle} onChange={e => setCalle(e.target.value)} placeholder="Calle Morelos" autoComplete="address-line1" />
         <div className="grid grid-cols-2 gap-3">

@@ -159,11 +159,13 @@ export function queOfrecemos(v: Vacante): string[] {
 }
 
 /**
- * Cómo se dice el sueldo. Si Plazas lo enseña, con el «hasta» por delante, porque la cifra
- * del puesto es el piso y con lo que se junta puede subir. Si no, se dice que se platica:
- * callarlo del todo deja a la persona preguntándose.
+ * Cómo se dice el sueldo: el rango completo si la vacante lo tiene, o la cifra si es fijo. Si RH no lo enseña, se
+ * dice que se platica: callarlo del todo deja a la persona preguntándose.
  */
-export const sueldoDicho = (v: Vacante) =>
-  v.sueldoVisible
-    ? `Hasta ${formatoMoneda(v.puesto.sueldoBase)} al mes`
-    : 'Sueldo: se platica en la entrevista'
+export const sueldoDicho = (v: Vacante) => {
+  const { sueldoBase, sueldoMax, negociable } = v.puesto
+  if (!v.sueldoVisible) return 'Sueldo: se platica en la entrevista'
+  return negociable && sueldoMax && sueldoMax > sueldoBase
+    ? `De ${formatoMoneda(sueldoBase)} a ${formatoMoneda(sueldoMax)} al mes`
+    : `${formatoMoneda(sueldoBase)} al mes`
+}

@@ -35,7 +35,8 @@ function Entrar() {
 
   const entrarComo = (c: Pick<Cuenta, 'telefono' | 'nombre' | 'esEmpleado'>) => {
     entrar({ telefono: c.telefono, nombre: c.nombre, esEmpleado: Boolean(c.esEmpleado) })
-    router.replace(volver)
+    // Quien entra desde Vacantes cae en Mis procesos: ahí ve si le toca hacer algo.
+    router.replace(volver === '/vacantes' ? '/mis-procesos' : volver)
   }
 
   const conCelular = () => {

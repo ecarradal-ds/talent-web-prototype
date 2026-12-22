@@ -15,29 +15,27 @@ const msDe = new Map<string, number>()
 
 /** Lo que la persona hizo en Chamba y que RH tiene que ver en People. */
 function armar() {
-  const solicitudes = leer<{ id: string; puestoId: string; telefono?: string; correo?: string }[]>('chamba-solicitudes', [])
+  const solicitudes = leer<{ id: string; puestoId: string; telefono?: string; correo?: string; escolaridad?: string }[]>('chamba-solicitudes', [])
   const ofertas = leer<{ id: string; ms?: number }[]>('chamba-ofertas', []).map(r => {
     if (r.ms) return r
     if (!msDe.has(r.id)) msDe.set(r.id, Date.now())
     return { ...r, ms: msDe.get(r.id)! }
   })
   const entrevistas = Object.entries(leer<Record<string, string>>('chamba-entrevistas', {})).map(([id, clave]) => ({ id, clave }))
+  // «No puedo en esa fecha»: RH lo ve en su tablero y le propone otra.
+  const reagendar = Object.entries(leer<Record<string, { clave: string; cuandoPuede?: string }>>('chamba-reagendar', {})).map(([id, r]) => ({ id, clave: r.clave, cuandoPuede: r.cuandoPuede }))
 
   const entregas = leer<Record<string, { archivos: Record<string, string>; enviado?: string; enviadoMs?: number }>>('chamba-documentos', {})
   const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
   const envios: Record<string, Record<string, number>> = {}
   const archivos: Record<string, Record<string, string>> = {}
-  // La CURP que escribió al verificar su identidad (y el RFC si ya lo dio: se pide hasta el ingreso, CH-14). Viven en su perfil (por celular).
-  const perfiles = leer<Record<string, { curp?: string; rfc?: string; satVerificado?: string; selfie?: { foto: string; tomada: string }; colonia?: string; correo?: string; correoValidado?: boolean }>>('chamba-perfiles', {})
-  const identidad: Record<string, { curp: string; rfc?: string }> = {}
+  const perfiles = leer<Record<string, { curp?: string; rfc?: string; satVerificado?: string; selfie?: { foto: string; tomada: string }; colonia?: string; correo?: string; correoValidado?: boolean; dias?: string[]; turnos?: string[]; oficios?: string[]; escolaridad?: string }>>('chamba-perfiles', {})
   for (const [id, e] of Object.entries(entregas)) {
     if (!e.enviado || id === 'perfil' || id.startsWith('perfil:')) continue
     const ms = e.enviadoMs ?? (Date.parse(e.enviado) || 1)
     const suyos = { ...perfilDe(id), ...e.archivos }
     envios[id] = Object.fromEntries(Object.keys(suyos).map(d => [d, ms]))
     archivos[id] = suyos
-    const p = perfiles[solicitudes.find(s => s.id === id)?.telefono ?? '']
-    if (p?.curp) identidad[id] = { curp: p.curp, ...(p.rfc ? { rfc: p.rfc } : {}) }
   }
 
   const ing = leer<Record<string, never>>('chamba-ingreso', {})
@@ -58,8 +56,8 @@ function armar() {
       emergencia: Boolean(d.emergencia && d.beneficiario), clabe: Boolean(d.cuenta), talla: Boolean(d.talla && d.calzado),
       personales: Boolean(d.personales), domicilio: Boolean(d.domicilio),
       correo: Boolean(perfil?.correo && perfil?.correoValidado),
-      // El RFC va con la constancia fiscal (CH-14) en su propio renglón de People («RFC y constancia de situación fiscal»).
-      fiscal: tiene('csf') && (perfil?.rfc ?? '').length === 13,
+      // El RFC sale de la constancia fiscal: no se le pide escribirlo.
+      fiscal: tiene('csf'),
       'docs-ingreso': documentosDeIngreso().filter(x => x.id !== 'csf').every(x => tiene(x.id)),
       'docs-puesto': !puesto || documentosDelPuesto(puesto).every(x => tiene(x.id)),
       selfie: Boolean(perfiles[sol?.telefono ?? '']?.selfie),
@@ -88,13 +86,16 @@ function armar() {
   const conIdentidad = solicitudes.map(s => {
     const p = perfiles[s.telefono ?? '']
     // Dónde vive (su colonia, si la puso en su perfil): RH lo ve en «Vive en» (M-15). Y su correo, ya verificado en el ingreso.
-    const conColonia = { ...s, ...(p?.colonia?.trim() ? { colonia: p.colonia.trim() } : {}), ...(!s.correo && p?.correo && p.correoValidado ? { correo: p.correo } : {}) }
+    const conColonia = { ...s, ...(p?.colonia?.trim() ? { colonia: p.colonia.trim() } : {}), ...(!s.correo && p?.correo && p.correoValidado ? { correo: p.correo } : {}),
+      // Lo que contó en su perfil: RH lo ve junto a las preguntas de la llamada, para no volver a preguntárselo.
+      ...(p?.dias?.length ? { dias: p.dias } : {}), ...(p?.turnos?.length ? { turnos: p.turnos } : {}), ...(p?.oficios?.length ? { oficios: p.oficios } : {}),
+      ...(!s.escolaridad && p?.escolaridad ? { escolaridad: p.escolaridad } : {}) }
     return p?.curp || p?.rfc || p?.satVerificado ? { ...conColonia, identidad: { curp: p.curp, rfc: p.rfc, sat: p.satVerificado } } : conColonia
   })
   // La selfie de cada postulación (la de su perfil): RH la ve en People y es la que se manda a Odoo y a Dayclock.
   const selfies: Record<string, { foto: string; tomada: string }> = {}
   for (const s of solicitudes) { const f = perfiles[s.telefono ?? '']?.selfie; if (f) selfies[s.id] = f }
-  return { solicitudes: conIdentidad, ofertas, entrevistas, documentos: { envios, archivos, identidad, resueltas }, ingreso, preguntas, selfies, detalleIngreso, encuestas }
+  return { solicitudes: conIdentidad, ofertas, entrevistas, reagendar, documentos: { envios, archivos, resueltas }, ingreso, preguntas, selfies, detalleIngreso, encuestas }
 }
 
 /**

@@ -79,7 +79,7 @@ export const nombreEtapa = (etapa: Paso) =>
 export const explicaEtapa: Record<Paso, string> = {
   'nuevo': 'Recibimos tu solicitud. En menos de 48 horas ves aquí qué sigue.',
   'contactado': 'Te vamos a llamar en estos días. Ten tu celular a la mano: con esa llamada sigue tu proceso.',
-  'documentos': 'Escribe tu CURP y toma foto de tu INE. Si coinciden, pasas directo a tu entrevista.',
+  'documentos': 'Toma foto de tu INE. RH revisa que tu nombre coincida y sigue tu entrevista.',
   'entrevista': 'Tienes entrevista. Te agendaremos una llamada o videollamada.',
   'pruebas': 'Vas a hacer una prueba psicométrica y de habilidades. Te decimos cómo y cuándo.',
   'oferta': 'Ya tienes tu oferta. Revísala y contéstanos.',

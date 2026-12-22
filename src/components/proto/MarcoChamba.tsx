@@ -1,5 +1,6 @@
 'use client'
 
+import { AbrirEnMisProcesos } from '@/components/proto/AbrirEnMisProcesos'
 import { BarraInferior, BarraLateral } from '@/components/proto/BarraInferior'
 
 /**
@@ -14,6 +15,7 @@ import { BarraInferior, BarraLateral } from '@/components/proto/BarraInferior'
 export function MarcoChamba({ children }: { children: React.ReactNode }) {
   return (
     <div className="vista-web flex min-h-0 flex-1 overflow-hidden">
+      <AbrirEnMisProcesos />
       <BarraLateral />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white lg:bg-slate-50 dark:bg-slate-900 lg:dark:bg-slate-950">

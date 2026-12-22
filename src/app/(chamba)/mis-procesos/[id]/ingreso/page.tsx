@@ -12,10 +12,10 @@ import { DatosDeIngreso } from '@/components/proto/DatosDeIngreso'
 import { useUsuario } from '@/context/UsuarioContext'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { archivoDe, useEntregas } from '@/lib/documentos'
+import { procesoWeb } from '@/lib/puente'
 import { usePerfil } from '@/lib/perfil'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
 import { documentosExtras } from '@/data/documentos'
-import { rfcCompleto } from '@/lib/identidad'
 import { puestos } from '@/data/personas'
 import { ingresoDe as diaDeIngreso } from '@/data/procesos'
 import { fecha } from '@/data/vacantes'
@@ -48,12 +48,10 @@ export default function IngresoPage() {
 
   const puesto = puestos.find(p => p.id === c.puesto)
   const docs = puesto ? documentosExtras(puesto) : []
-  const conRfc = docs.some(d => d.id === 'csf')
   const ingreso = datosIngreso(ingresos, c.id)
   const lista = queFaltaParaEntrar(ingreso, {
-    // El RFC cuenta con los documentos: va junto a la constancia fiscal (CH-14).
-    listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length + (conRfc && rfcCompleto(perfil.rfc) ? 1 : 0),
-    total: docs.length + (conRfc ? 1 : 0),
+    listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length,
+    total: docs.length,
   }, { selfie: Boolean(perfil.selfie), correo: Boolean(perfil.correo && perfil.correoValidado) })
   const faltan = cuantoFalta(lista)
   const listos = lista.length - faltan
@@ -77,7 +75,7 @@ export default function IngresoPage() {
           <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
             {comoVaElIngreso(faltan)}.{' '}
             {faltan === 0
-              ? `Nos vemos el ${fecha(diaDeIngreso(c))}: ya no tienes que llenar nada en la sede.`
+              ? `Nos vemos el ${fecha(diaDeIngreso(c, procesoWeb(c)?.oferta?.inicio))}: ya no tienes que llenar nada en la sede.`
               : 'Déjalo listo desde aquí y el día que llegues no tienes que capturar nada.'}
           </p>
 
