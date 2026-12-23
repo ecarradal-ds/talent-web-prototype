@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Checkbox, Input, Select } from '@/components/ds'
+import { Alert, Button, Checkbox, Input, Select } from '@/components/ds'
 import { BANCOS, CALZADO, ESTADOS, ESTADOS_CIVILES, PARENTESCO_ANTERIOR, PARENTESCOS, TALLAS, bancoDeClabe, clabeValida } from '@/data/ingreso'
 import { escolaridades, nombreEscolaridad, tiposDocumento } from '@/data/catalogos'
 import { SubirDocumento } from '@/components/proto/SubirDocumento'
-import { archivoDe, ponerDocumento, useEntregas } from '@/lib/documentos'
+import { archivoDe, datosDe, documentoListo, guardarDatos, ponerDocumento, useEntregas } from '@/lib/documentos'
+import { SUBIDO } from '@/lib/ocr'
 import { guardarIngreso, type Domicilio, type Ingreso } from '@/lib/ingreso'
 import { guardarPerfil, usePerfil } from '@/lib/perfil'
 import { formatoTelefono, soloDigitos } from '@/data/usuario'
@@ -26,6 +27,9 @@ export function DatosDeIngreso({
   que, proceso, ingreso, cerrar,
 }: { que: string; proceso: string; ingreso: Ingreso; cerrar: () => void }) {
   const perfil = usePerfil()
+  const entregas = useEntregas()
+  const cuentaLeida = datosDe(entregas, proceso, 'cuenta')
+  const clabeLeida = cuentaLeida?.valores.clabe
   const [nombre, setNombre] = useState(ingreso.emergencia?.nombre ?? '')
   const [parentesco, setParentesco] = useState(parentescoDeHoy(ingreso.emergencia?.parentesco))
   const [mismoBeneficiario, setMismoBeneficiario] = useState(
@@ -49,17 +53,21 @@ export function DatosDeIngreso({
   const [municipio, setMunicipio] = useState(d0?.municipio ?? '')
   const [estado, setEstado] = useState(d0?.estado ?? '')
   const [corrigiendo, setCorrigiendo] = useState(false)
-  const entregas = useEntregas()
   const comprobante = archivoDe(entregas, proceso, 'domicilio')
   const docDomicilio = tiposDocumento.find(t => t.id === 'domicilio')
-  // Lo que «se leyó» del comprobante. Simulado: calle y código postal de ejemplo, con la colonia de su perfil.
-  const leido: Domicilio = {
+  // Lo que se leyó del comprobante. Sin OCR es simulado: calle y código postal de ejemplo, con la colonia de su perfil.
+  const real = datosDe(entregas, proceso, 'domicilio')?.valores
+  const leido: Domicilio = real ? {
+    calle: real.calle ?? '', numExterior: real.numExterior ?? '', ...(real.numInterior ? { numInterior: real.numInterior } : {}),
+    colonia: real.colonia ?? '', cp: real.cp ?? '', municipio: real.municipio ?? '', estado: real.estado ?? '', pais: 'México',
+  } : {
     calle: 'Calle Morelos', numExterior: '12', colonia: perfil.colonia?.trim() || 'Centro', cp: '55700',
     municipio: 'Coacalco de Berriozábal', estado: 'Estado de México', pais: 'México',
   }
   const [telefono, setTelefono] = useState(ingreso.emergencia?.telefono ?? '')
   const [banco, setBanco] = useState(ingreso.cuenta?.banco ?? '')
-  const [clabe, setClabe] = useState(ingreso.cuenta?.clabe ?? '')
+  const [clabe, setClabe] = useState(ingreso.cuenta?.clabe ?? clabeLeida ?? '')
+  const [titular, setTitular] = useState(ingreso.cuenta?.titular ?? cuentaLeida?.valores.titular ?? '')
   const [talla, setTalla] = useState(ingreso.talla ?? '')
   const [calzado, setCalzado] = useState(ingreso.calzado ?? '')
   const { sesion } = useUsuario()
@@ -172,6 +180,25 @@ export function DatosDeIngreso({
       : !bancoFinal ? 'Elige tu banco'
       : undefined
     const puede = !falta
+    // Ya la leímos de su estado de cuenta (o ya la guardó): solo la confirma, no la vuelve a escribir.
+    if (!corrigiendo && puede && (ingreso.cuenta || clabeLeida)) {
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{ingreso.cuenta ? 'Aquí te depositamos tu sueldo.' : 'Esta cuenta salió de tu estado de cuenta. Confírmala.'}</p>
+          <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
+            {([['CLABE', digitos], ['Banco', bancoFinal], ['A nombre de', titular]] as const).filter(([, v]) => v).map(([k, v]) => (
+              <div key={k} className={k === 'Banco' ? undefined : 'col-span-2'}>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">{k}</dt>
+                <dd className="break-words text-base text-slate-900 dark:text-slate-100">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <Alert variant="warning">Revísala bien: si está mal, no te podremos pagar.</Alert>
+          <Button size="lg" fullWidth onClick={() => { if (!ingreso.cuenta) guardarIngreso(proceso, { cuenta: { banco: bancoFinal, clabe: digitos, ...(titular.trim() ? { titular: titular.trim() } : {}) } }); cerrar() }}>Confirmar</Button>
+          <Button size="sm" variant="ghost" className="self-center" onClick={() => setCorrigiendo(true)}>No es mi cuenta</Button>
+        </div>
+      )
+    }
     return (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -196,13 +223,17 @@ export function DatosDeIngreso({
             placeholder="Elige tu banco"
           />
         )}
+        <Input label="¿A nombre de quién está? (opcional)" size="lg" value={titular} onChange={e => setTitular(e.target.value)} placeholder="Nombre y apellidos" />
         {falta && <p className="text-sm text-slate-500 dark:text-slate-400">{falta}.</p>}
         <Button
           size="lg"
           fullWidth
           disabled={!puede}
           onClick={() => {
-            guardarIngreso(proceso, { cuenta: { banco: bancoFinal, clabe: digitos } })
+            const quien = titular.trim() ? { titular: titular.trim() } : {}
+            guardarIngreso(proceso, { cuenta: { banco: bancoFinal, clabe: digitos, ...quien } })
+            // Lo leído queda igual a lo que corrigió: no hay dos versiones.
+            if (cuentaLeida) guardarDatos(proceso, 'cuenta', { ...cuentaLeida, valores: { clabe: digitos, ...quien }, origen: 'mano', por: 'persona', ms: Date.now() })
             cerrar()
           }}
         >
@@ -265,11 +296,11 @@ export function DatosDeIngreso({
 
   // El domicilio no se captura: sale de su comprobante. Lo sube, ve lo que se leyó y lo confirma o lo corrige.
   if (que === 'domicilio') {
-    if (!comprobante && !d0) {
+    if ((!comprobante || !documentoListo(entregas, proceso, 'domicilio')) && !d0) {
       return (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-slate-500 dark:text-slate-400">Sube tu comprobante y de ahí tomamos tu domicilio. Tú solo lo confirmas.</p>
-          {docDomicilio && <SubirDocumento doc={docDomicilio} archivo={undefined} cambiar={a => ponerDocumento(proceso, 'domicilio', a)} />}
+          {docDomicilio && <SubirDocumento doc={docDomicilio} proceso={proceso} archivo={comprobante} cambiar={a => ponerDocumento(proceso, 'domicilio', a)} />}
         </div>
       )
     }
@@ -277,7 +308,7 @@ export function DatosDeIngreso({
       const d = d0 ?? leido
       return (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-slate-500 dark:text-slate-400">{d0 ? 'Este es tu domicilio.' : 'Esto leímos de tu comprobante. ¿Está bien?'}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{d0 ? 'Este es tu domicilio.' : 'Esto leímos de tu comprobante. Confírmalo o corrígelo.'}</p>
           <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
             {([['Calle y número', `${d.calle} ${d.numExterior}${d.numInterior ? ` int. ${d.numInterior}` : ''}`], ['Colonia', d.colonia], ['Código postal', d.cp], ['Municipio o alcaldía', d.municipio], ['Estado', d.estado]] as const).map(([k, v]) => (
               <div key={k} className={k === 'Calle y número' ? 'col-span-2' : undefined}>
@@ -286,8 +317,8 @@ export function DatosDeIngreso({
               </div>
             ))}
           </dl>
-          {!d0 && <p className="text-xs text-slate-500 dark:text-slate-400">Prototipo: la lectura es de ejemplo.</p>}
-          <Button size="lg" fullWidth onClick={() => { if (!d0) guardarIngreso(proceso, { domicilio: leido }); cerrar() }}>Está bien</Button>
+          {!d0 && !SUBIDO.test(comprobante ?? '') && <p className="text-xs text-slate-500 dark:text-slate-400">Prototipo: la lectura es de ejemplo.</p>}
+          <Button size="lg" fullWidth onClick={() => { if (!d0) guardarIngreso(proceso, { domicilio: leido }); cerrar() }}>Confirmar</Button>
           <Button
             size="lg" fullWidth variant="outline"
             onClick={() => {
@@ -336,12 +367,14 @@ export function DatosDeIngreso({
           fullWidth
           disabled={Boolean(falta)}
           onClick={() => {
-            guardarIngreso(proceso, {
-              domicilio: {
-                calle: calle.trim(), numExterior: numExt.trim(), ...(numInt.trim() ? { numInterior: numInt.trim() } : {}),
-                colonia: colonia.trim(), cp: cpDig, municipio: municipio.trim(), estado, pais: 'México',
-              },
-            })
+            const valores = {
+              calle: calle.trim(), numExterior: numExt.trim(), ...(numInt.trim() ? { numInterior: numInt.trim() } : {}),
+              colonia: colonia.trim(), cp: cpDig, municipio: municipio.trim(), estado,
+            }
+            guardarIngreso(proceso, { domicilio: { ...valores, pais: 'México' } })
+            // Lo leído queda igual a lo que corrigió: no hay dos versiones.
+            const leidoAntes = datosDe(entregas, proceso, 'domicilio')
+            if (leidoAntes) guardarDatos(proceso, 'domicilio', { ...leidoAntes, valores, origen: 'mano', por: 'persona', ms: Date.now() })
             cerrar()
           }}
         >

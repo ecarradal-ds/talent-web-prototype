@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { ClipboardCheck } from 'lucide-react'
 import { Button, Card, Progress } from '@/components/ds'
-import { archivoDe, useEntregas } from '@/lib/documentos'
+import { documentoListo, useEntregas } from '@/lib/documentos'
 import { usePerfil } from '@/lib/perfil'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
 import { documentosObligatorios } from '@/data/documentos'
@@ -23,7 +23,7 @@ export function TuPrimerDia({ c }: { c: Proceso }) {
   const puesto = puestos.find(p => p.id === c.puesto)
   const docs = puesto ? documentosObligatorios(puesto) : []
   const lista = queFaltaParaEntrar(datosIngreso(ingresos, c.id), {
-    listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length,
+    listos: docs.filter(d => documentoListo(entregas, c.id, d.id)).length,
     total: docs.length,
   }, { selfie: Boolean(perfil.selfie), correo: Boolean(perfil.correo && perfil.correoValidado) })
   const faltan = cuantoFalta(lista)

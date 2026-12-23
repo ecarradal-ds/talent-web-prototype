@@ -20,6 +20,11 @@ npm run dev                  # http://localhost:3001
 
 `npm run build && npm start` da la versión de producción (ahí se registra el service worker).
 
+## Lectura de documentos (OCR)
+
+Con `OCR_URL` en `.env.local` (ver `.env.example`), el OCR lee los documentos y sus datos se guardan
+solos; el archivo no se guarda. Si algo no se lee, la app pide escribirlo. Sin `OCR_URL`, la subida es simulada. El detalle está en el README de People.
+
 ## Cómo se guarda la información
 
 - Backend dentro de Next.js (`src/app/api/`): `/api/estado` (colección `chamba_estado`) y
@@ -30,7 +35,7 @@ npm run dev                  # http://localhost:3001
   el teléfono.
 - **Puente con People** (`src/components/proto/PuenteWeb.tsx`): Chamba publica lo que hace la persona
   en el doc `chamba` y lee lo que publica RH (vacantes, puestos, procesos, invitaciones, bajas) del doc `web`.
-- Los archivos no se suben: se simulan y solo queda el nombre. El perfil y los documentos base son
+- Los archivos no se guardan: solo queda el nombre. El perfil y los documentos base son
   **por celular**.
 
 **Publicar (Vercel):** un proyecto con `MONGODB_URI` (el Mongo de Memo) en sus variables.

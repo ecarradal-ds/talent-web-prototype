@@ -9,7 +9,7 @@ import { esCambioDePuesto, puestoQueDeja, useProcesosVivos, useQuedadas } from '
 import { useMisProcesos } from '@/lib/misProcesos'
 import { useUsuario } from '@/context/UsuarioContext'
 import { reloj } from '@/components/proto/MiExperiencia'
-import { archivoDe, clavePerfil, entregaDe, useEntregas } from '@/lib/documentos'
+import { documentoListo, clavePerfil, entregaDe, useEntregas } from '@/lib/documentos'
 import { cuantoFalta, datosIngreso, queFaltaParaEntrar, textoDomicilioCorto, useIngresos } from '@/lib/ingreso'
 import { documentosObligatorios } from '@/data/documentos'
 import { soloDigitos, varianteEtapa } from '@/data/usuario'
@@ -84,7 +84,7 @@ function CompletarElIngreso({ id, puestoId }: { id: string; puestoId?: string })
   const docs = puesto ? documentosObligatorios(puesto) : []
   const ingreso = datosIngreso(ingresos, id)
   const lista = queFaltaParaEntrar(ingreso, {
-    listos: docs.filter(d => archivoDe(entregas, id, d.id)).length,
+    listos: docs.filter(d => documentoListo(entregas, id, d.id)).length,
     total: docs.length,
   })
   const faltan = cuantoFalta(lista)

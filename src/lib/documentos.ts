@@ -2,15 +2,19 @@
 
 import { useSyncExternalStore } from 'react'
 
+import { camposDe, type DatosDocumento } from './datosDocumento'
+import { SUBIDO } from './ocr'
 import { DOCUMENTOS_BASE, telefonoActual } from './perfil'
 
 /**
- * Lo que la persona ya subió de su alta, por proceso. En el prototipo no se sube nada: solo
- * se queda el nombre del archivo, aquí en el teléfono.
+ * Lo que la persona ya subió de su alta, por proceso: el nombre del archivo y los datos que se leyeron de él.
+ * El archivo no se guarda: se lee y se descarta (`lib/subirArchivo.ts`). Sin OCR configurado la subida es simulada.
  */
 export interface Entrega {
   /** Por id de documento: ine, curp, csf… */
   archivos: Record<string, string>
+  /** Por id de documento: los datos que trae, leídos por el OCR o escritos por la persona. */
+  datos?: Record<string, DatosDocumento>
   /** Cuando ya los mandó a revisar. */
   enviado?: string
   /** El momento exacto (ms) del último envío: si RH le pide corregir y los vuelve a mandar el mismo día, cuenta como envío nuevo. */
@@ -64,7 +68,16 @@ export function quitarArchivo(proceso: string, documento: string) {
   const actual = deProceso(m, proceso)
   const archivos = { ...actual.archivos }
   delete archivos[documento]
-  escribir({ ...m, [proceso]: { ...actual, archivos } })
+  const datos = { ...actual.datos }
+  delete datos[documento]
+  escribir({ ...m, [proceso]: { ...actual, archivos, datos } })
+}
+
+export function guardarDatos(proceso: string, documento: string, d: DatosDocumento) {
+  const m = leer()
+  const donde = dondeVive(proceso, documento)
+  const actual = deProceso(m, donde)
+  escribir({ ...m, [donde]: { ...actual, datos: { ...actual.datos, [documento]: d } } })
 }
 
 const hoy = () => {
@@ -147,6 +160,16 @@ export const dondeVive = (proceso: string, documento: string) =>
 export const archivoDe = (m: Record<string, Entrega>, proceso: string, documento: string) =>
   deProceso(m, dondeVive(proceso, documento)).archivos[documento]
   ?? deProceso(m, PERFIL()).archivos[documento]
+
+/** Los datos de ese documento, busque donde busque `archivoDe`. */
+export const datosDe = (m: Record<string, Entrega>, proceso: string, documento: string): DatosDocumento | undefined =>
+  deProceso(m, dondeVive(proceso, documento)).datos?.[documento] ?? deProceso(m, PERFIL()).datos?.[documento]
+
+/** Un archivo que sí se subió cuenta hasta que tenemos sus datos: leídos o escritos a mano. */
+export const conSusDatos = (documento: string, archivo?: string, datos?: DatosDocumento) =>
+  Boolean(archivo) && (!SUBIDO.test(archivo!) || !camposDe(documento).length || datos?.archivo === archivo)
+export const documentoListo = (m: Record<string, Entrega>, proceso: string, documento: string) =>
+  conSusDatos(documento, archivoDe(m, proceso, documento), datosDe(m, proceso, documento))
 
 /** Guardar o quitar sin tener que acordarse de dónde vive cada quien. */
 export function ponerDocumento(proceso: string, documento: string, archivo?: string) {

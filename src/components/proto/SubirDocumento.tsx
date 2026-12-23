@@ -1,27 +1,46 @@
 'use client'
 
-import { useState } from 'react'
-import { Camera, Check, FileText, Lock } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Camera, Check, FileText, Lock, Upload } from 'lucide-react'
 import { Button, Card } from '@/components/ds'
 import { TomarFoto } from '@/components/proto/TomarFoto'
 import { SubirArchivo } from '@/components/proto/MiExperiencia'
 import { comoConseguirlo, paraQue } from '@/data/documentos'
 import type { TipoDocumento } from '@/data/catalogos'
+import { DatosDelDocumento } from '@/components/proto/DatosDelDocumento'
+import { useOcrActivo } from '@/lib/ocrActivo'
+import { ACEPTA, subirArchivo } from '@/lib/subirArchivo'
 
 /**
  * Un documento: qué es, de dónde se saca y el botón para subirlo. El mismo renglón sirve en
  * el alta, donde ya es obligatorio, y en el perfil, donde todavía es opcional.
  */
 export function SubirDocumento({
-  doc, archivo, cambiar, opcional = false,
+  doc, proceso, archivo, cambiar, opcional = false,
 }: {
   doc: TipoDocumento
+  /** Dónde se guardan los datos que se leen: el proceso, o la clave del perfil. */
+  proceso: string
   archivo?: string
   cambiar: (archivo?: string) => void
   /** En el ingreso: se ofrece, pero no frena nada. */
   opcional?: boolean
 }) {
   const [conCamara, setConCamara] = useState(false)
+  const ocr = useOcrActivo()
+  const camara = useRef<HTMLInputElement>(null)
+  const selector = useRef<HTMLInputElement>(null)
+  const [subiendo, setSubiendo] = useState(false)
+  const [error, setError] = useState<string>()
+  const subir = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setSubiendo(true)
+    setError(undefined)
+    try { cambiar(await subirArchivo(f, doc.id)) } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo subir') }
+    setSubiendo(false)
+  }
 
   return (
     <Card padding="md" className="flex flex-col gap-3">
@@ -58,13 +77,23 @@ export function SubirDocumento({
             size="lg"
             fullWidth
             leftIcon={<Camera aria-hidden="true" />}
-            onClick={() => setConCamara(true)}
+            disabled={subiendo || ocr === undefined}
+            onClick={() => (ocr ? camara.current?.click() : setConCamara(true))}
           >
-            Tomar la foto
+            {subiendo ? 'Subiendo…' : 'Tomar la foto'}
           </Button>
-          <SubirArchivo archivo={undefined} cambiar={cambiar} etiqueta="O subir un archivo" nombre={`${doc.nombre}.pdf`} />
+          {ocr === undefined ? <Button variant="outline" size="lg" fullWidth disabled leftIcon={<Upload aria-hidden="true" />}>O subir un archivo</Button> : ocr ? (
+            <>
+              <input ref={camara} type="file" accept="image/*" capture="environment" className="hidden" aria-label={`Foto de ${doc.nombre}`} onChange={e => void subir(e)} />
+              <input ref={selector} type="file" accept={ACEPTA} className="hidden" aria-label={`Archivo de ${doc.nombre}`} onChange={e => void subir(e)} />
+              <Button variant="outline" size="lg" fullWidth disabled={subiendo} leftIcon={<Upload aria-hidden="true" />} onClick={() => selector.current?.click()}>O subir un archivo</Button>
+            </>
+          ) : <SubirArchivo archivo={undefined} cambiar={cambiar} etiqueta="O subir un archivo" nombre={`${doc.nombre}.pdf`} />}
+          {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         </div>
       )}
+
+      {archivo && <DatosDelDocumento key={archivo} doc={doc.id} proceso={proceso} archivo={archivo} />}
 
       {conCamara && (
         <TomarFoto

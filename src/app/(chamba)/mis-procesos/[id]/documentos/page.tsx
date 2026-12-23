@@ -16,7 +16,7 @@ import { useUsuario } from '@/context/UsuarioContext'
 import { useMisProcesos } from '@/lib/misProcesos'
 import { usePerfil } from '@/lib/perfil'
 import { estadoIdentidad } from '@/lib/identidad'
-import { archivoDe, entregaDe, mandarDocumentos, ponerDocumento, useEntregas } from '@/lib/documentos'
+import { archivoDe, documentoListo, entregaDe, mandarDocumentos, ponerDocumento, useEntregas } from '@/lib/documentos'
 import { documentosEsenciales, documentosExtras, esOpcional } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import { pasoVisible } from '@/data/procesos'
@@ -52,7 +52,7 @@ export default function DocumentosPage() {
   const obligatorios = enIngreso ? docs.filter(d => !esOpcional(d.id)) : docs
   const entrega = entregaDe(entregas, c.id)
   // Los base ya pueden venir de su perfil: lo que adelantó cuenta aquí.
-  const docsListos = obligatorios.filter(d => archivoDe(entregas, c.id, d.id)).length
+  const docsListos = obligatorios.filter(d => documentoListo(entregas, c.id, d.id)).length
   // RH le pidió corregir su INE: puede volver a mandarla aunque ya la haya mandado.
   const porCorregir = !enIngreso && procesoWeb(c)?.docs?.ine === 'revisar'
   // En el ingreso la selfie es obligatoria (la foto de su expediente y la del reloj checador). Si ya la adelantó en su
@@ -65,7 +65,7 @@ export default function DocumentosPage() {
   const primeroQueFalta = completo ? undefined
     : enIngreso
       ? (!perfil.selfie ? 'tu selfie'
-        : obligatorios.find(d => !archivoDe(entregas, c.id, d.id))?.nombre)
+        : obligatorios.find(d => !documentoListo(entregas, c.id, d.id))?.nombre)
       : porCorregir ? 'otra foto de tu INE' : 'la foto de tu INE'
   const volver = `/mis-procesos/${c.id}`
   const verificada = !enIngreso && estadoIdentidad({ web: procesoWeb(c), enviado: Boolean(entrega.enviado) }) === 'verificada'
@@ -133,6 +133,7 @@ export default function DocumentosPage() {
               <div key={d.id} className="flex flex-col gap-2">
                 <SubirDocumento
                   doc={d}
+                  proceso={c.id}
                   opcional={enIngreso && esOpcional(d.id)}
                   archivo={archivoDe(entregas, c.id, d.id)}
                   cambiar={archivo => { ponerDocumento(c.id, d.id, archivo); if (d.id === 'ine') setCambioIne(Boolean(archivo)) }}

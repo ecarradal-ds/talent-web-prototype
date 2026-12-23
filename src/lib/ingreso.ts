@@ -12,7 +12,7 @@ import { telefonoActual } from './perfil'
  * Es por proceso: el contrato y la cuenta son de esa contratación, no de la persona.
  */
 export interface Emergencia { nombre: string; parentesco: string; telefono: string }
-export interface Cuenta { banco: string; clabe: string }
+export interface Cuenta { banco: string; clabe: string; /** A nombre de quién está, si el estado de cuenta lo dice. */ titular?: string }
 /** Quién recibe su seguro de vida y lo pendiente de pago. Puede ser distinto del contacto de emergencia. */
 export interface Beneficiario { nombre: string; parentesco: string }
 /** Lo que ningún documento dice de la persona: lo cuenta ella. */
@@ -116,6 +116,8 @@ export function queFaltaParaEntrar(
    * muestran: la selfie no cuenta en los documentos y no sale el renglón del correo.
    */
   persona?: { selfie: boolean; correo: boolean },
+  /** Lo que ya se leyó de sus documentos: solo falta que lo confirme. */
+  leido?: { domicilio: boolean; cuenta: boolean },
 ): Pendiente[] {
   // Documentos y selfie van en un solo renglón (M-25): los dos se suben en la misma pantalla.
   const conSelfie = persona !== undefined
@@ -145,7 +147,7 @@ export function queFaltaParaEntrar(
     {
       id: 'domicilio',
       titulo: 'Tu domicilio',
-      detalle: i.domicilio ? textoDomicilioCorto(i.domicilio) : 'Sube tu comprobante y confirma tus datos',
+      detalle: i.domicilio ? textoDomicilioCorto(i.domicilio) : leido?.domicilio ? 'Ya lo leímos: confírmalo' : 'Sube tu comprobante y confirma tus datos',
       listo: Boolean(i.domicilio),
     },
     // Emergencia y beneficiario en una sola pantalla: casi siempre es la misma persona.
@@ -160,7 +162,7 @@ export function queFaltaParaEntrar(
     {
       id: 'cuenta',
       titulo: 'Dónde te depositamos',
-      detalle: i.cuenta ? `${i.cuenta.banco} · ${i.cuenta.clabe.slice(-4).padStart(8, '•')}` : 'Tu banco y tu CLABE',
+      detalle: i.cuenta ? `${i.cuenta.banco} · ${i.cuenta.clabe.slice(-4).padStart(8, '•')}` : leido?.cuenta ? 'Ya la leímos: confírmala' : 'Tu banco y tu CLABE',
       listo: Boolean(i.cuenta),
     },
     // Las dos tallas, siempre y a todos, aunque el puesto no dé uniforme ni botas (M-26).

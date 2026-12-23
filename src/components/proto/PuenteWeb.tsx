@@ -5,6 +5,8 @@ import { recibirResumen, retomarPuente, type ResumenPuente } from '@/lib/puente'
 import { datosIngreso } from '@/lib/ingreso'
 import { documentosDeIngreso, documentosDelPuesto, esOpcional } from '@/data/documentos'
 import { puestos } from '@/data/personas'
+import { conSusDatos } from '@/lib/documentos'
+import type { DatosDocumento } from '@/lib/datosDocumento'
 import { accionesHechas } from '@/lib/acciones'
 import { DOCUMENTOS_BASE, perfilDe as perfilDeTelefono, queTanCompleto } from '@/lib/perfil'
 
@@ -32,8 +34,9 @@ function armar() {
   // «No puedo en esa fecha»: RH lo ve en su tablero y le propone otra.
   const reagendar = Object.entries(leer<Record<string, { clave: string; cuandoPuede?: string }>>('chamba-reagendar', {})).map(([id, r]) => ({ id, clave: r.clave, cuandoPuede: r.cuandoPuede }))
 
-  const entregas = leer<Record<string, { archivos: Record<string, string>; enviado?: string; enviadoMs?: number }>>('chamba-documentos', {})
+  const entregas = leer<Record<string, { archivos: Record<string, string>; datos?: Record<string, DatosDocumento>; enviado?: string; enviadoMs?: number }>>('chamba-documentos', {})
   const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
+  const datosDe = (id: string) => ({ ...(entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.datos ?? {}), ...(entregas[id]?.datos ?? {}) })
   const envios: Record<string, Record<string, number>> = {}
   const archivos: Record<string, Record<string, string>> = {}
   const perfiles = leer<Record<string, { curp?: string; rfc?: string; satVerificado?: string; selfie?: { foto: string; tomada: string }; colonia?: string; cp?: string; cv?: string; notaVoz?: number; sinExperiencia?: boolean; situacion?: string; correo?: string; correoValidado?: boolean; turnos?: string[]; oficios?: string[]; escolaridad?: string }>>('chamba-perfiles', {})
@@ -50,13 +53,13 @@ function armar() {
   for (const sol of solicitudes) if (!(sol.id in ing)) (ing as Record<string, unknown>)[sol.id] = {}
   const ingreso: Record<string, Record<string, boolean>> = {}
   // El detalle (no solo «listo»): RH lo ve al picar cada renglón de «Completar ingreso» en People (M-28).
-  const detalleIngreso: Record<string, { emergencia?: unknown; beneficiario?: unknown; personales?: unknown; domicilio?: unknown; cuenta?: unknown; talla?: { uniforme?: string; calzado?: string }; documentos: Record<string, string> }> = {}
+  const detalleIngreso: Record<string, { emergencia?: unknown; beneficiario?: unknown; personales?: unknown; domicilio?: unknown; cuenta?: unknown; talla?: { uniforme?: string; calzado?: string }; documentos: Record<string, string>; datos?: Record<string, DatosDocumento> }> = {}
   for (const id of Object.keys(ing)) {
     const sol = solicitudes.find(s => s.id === id)
     // Lo adelantado en el perfil es de la persona de ESA solicitud, no de quien usa este teléfono.
     const d = datosIngreso(ing, id, `perfil:${sol?.telefono ?? ''}`)
     const puesto = puestos.find(x => x.id === sol?.puestoId)
-    const tiene = (doc: string) => Boolean(entregas[id]?.archivos?.[doc] ?? perfilDe(id)[doc])
+    const tiene = (doc: string) => conSusDatos(doc, entregas[id]?.archivos?.[doc] ?? perfilDe(id)[doc], datosDe(id)[doc])
     const perfil = perfiles[sol?.telefono ?? '']
     ingreso[id] = {
       // M-26: las dos tallas (uniforme y calzado) se piden a todos. M-13: el correo se verifica en el ingreso.
@@ -73,6 +76,7 @@ function armar() {
     detalleIngreso[id] = {
       emergencia: d.emergencia, beneficiario: d.beneficiario, personales: d.personales, domicilio: d.domicilio, cuenta: d.cuenta,
       talla: d.talla || d.calzado ? { uniforme: d.talla, calzado: d.calzado } : undefined,
+      ...(Object.keys(datosDe(id)).length ? { datos: datosDe(id) } : {}),
       documentos: Object.fromEntries(docs.flatMap(x => { const a = entregas[id]?.archivos?.[x.id] ?? perfilDe(id)[x.id]; return a ? [[x.id, a]] : [] })),
     }
   }

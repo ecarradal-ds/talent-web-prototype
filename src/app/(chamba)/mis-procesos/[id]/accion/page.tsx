@@ -128,7 +128,7 @@ function ResolverAccion() {
       ) : (
         <div className="mt-4 flex flex-col gap-3">
           {doc
-            ? <SubirDocumento doc={doc} archivo={archivo} cambiar={setArchivo} />
+            ? <SubirDocumento doc={doc} proceso={c.id} archivo={archivo} cambiar={setArchivo} />
             : <Alert variant="warning">No encontramos ese documento. Pregúntale a RH.</Alert>}
           <Button size="lg" fullWidth disabled={!archivo} onClick={mandarDocumento}>Mandar a RH</Button>
         </div>

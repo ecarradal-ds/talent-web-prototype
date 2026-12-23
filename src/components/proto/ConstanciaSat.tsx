@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { BadgeCheck, Loader2, ShieldCheck } from 'lucide-react'
 import { guardarPerfil, usePerfil } from '@/lib/perfil'
 import { PERFIL, entregaDe, useEntregas } from '@/lib/documentos'
+import { SUBIDO } from '@/lib/ocr'
 
 const hoy = () => new Date().toISOString().slice(0, 10)
 
@@ -16,7 +17,10 @@ const hoy = () => new Date().toISOString().slice(0, 10)
 export function ConstanciaSat({ opcional = false }: { opcional?: boolean }) {
   const perfil = usePerfil()
   const entregas = useEntregas()
-  const tiene = Boolean(entregaDe(entregas, PERFIL()).archivos.csf)
+  const { archivos, datos } = entregaDe(entregas, PERFIL())
+  // Con el archivo de verdad, el SAT la valida al leer su QR: si el RFC se escribió a mano, no queda verificada.
+  const real = Boolean(archivos.csf && SUBIDO.test(archivos.csf))
+  const tiene = Boolean(archivos.csf) && (!real || (datos?.csf?.archivo === archivos.csf && datos.csf.origen === 'ocr'))
   const verificado = perfil.satVerificado
 
   useEffect(() => {

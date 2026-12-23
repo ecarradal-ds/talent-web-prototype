@@ -211,6 +211,7 @@ export function MisDatos() {
                   )}
                   <SubirDocumento
                     doc={d}
+                    proceso={PERFIL()}
                     archivo={entrega.archivos[d.id]}
                     cambiar={archivo => ponerDocumento(PERFIL(), d.id, archivo)}
                   />

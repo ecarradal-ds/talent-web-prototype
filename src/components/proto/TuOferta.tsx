@@ -23,7 +23,7 @@ function Renglon({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta:
 
 /**
  * La oferta: lo que gana, dónde, en qué horario y desde cuándo. Es donde la persona decide si
- * cambia de trabajo. Vive dentro del paso «Oferta» de su proceso, con las respuestas arriba (M-21).
+ * cambia de trabajo. Vive dentro del paso «Oferta» de su proceso, con las respuestas al final.
  */
 export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
   const mandadas = preguntasDe(usePreguntas(), id)
@@ -44,11 +44,6 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-base text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
           {oferta.limite ? `Puedes responder hasta el ${fecha(oferta.limite)}.` : 'Responde tu oferta.'} Si no puedes, también dinos: no pasa nada.
         </p>
-
-        {/* Las respuestas van arriba, dentro de la oferta, como todas las acciones de su proceso (M-21, M-24). */}
-        <RespuestaOferta id={id} />
-
-        <Separator />
 
         <Renglon
           icono={<Wallet className="w-5 h-5" aria-hidden="true" />}
@@ -75,6 +70,9 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
             />
           </>
         )}
+        <Separator />
+        {/* Primero lee la oferta completa y al final contesta (sesión del 23-dic; antes iban arriba). */}
+        <RespuestaOferta id={id} />
       </Card>
 
       {/* Preguntar no es decir que no: la oferta se queda en pie mientras le contestan. */}
@@ -97,7 +95,7 @@ export function TuOferta({ oferta, id }: { oferta: Oferta; id: string }) {
   )
 }
 
-/** Las respuestas, arriba de la oferta y en el mismo lugar que cualquier otra acción de su proceso. */
+/** Las respuestas, al final de la oferta. */
 function RespuestaOferta({ id }: { id: string }) {
   const [preguntando, setPreguntando] = useState(false)
   const [dudando, setDudando] = useState(false)

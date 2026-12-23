@@ -6,7 +6,7 @@ import { documentosObligatorios } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import { pendientesDe, tituloAccion, useAccionesHechas } from './acciones'
 import { useCierres } from './cierre'
-import { archivoDe, entregaDe, useEntregas } from './documentos'
+import { documentoListo, entregaDe, useEntregas } from './documentos'
 import { claveEntrevista, pidioOtraFecha, useEntrevistasAceptadas, usePideOtraFecha, yaAcepto } from './entrevistas'
 import { estadoIdentidad } from './identidad'
 import { cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from './ingreso'
@@ -56,7 +56,7 @@ export function useQueLeToca(procesos: Proceso[]): (c: Proceso) => string | unde
       const docs = puesto ? documentosObligatorios(puesto) : []
       const faltan = cuantoFalta(queFaltaParaEntrar(
         datosIngreso(ingresos, c.id),
-        { listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length, total: docs.length },
+        { listos: docs.filter(d => documentoListo(entregas, c.id, d.id)).length, total: docs.length },
         { selfie: Boolean(perfil.selfie), correo: Boolean(perfil.correo && perfil.correoValidado) },
       ))
       return faltan ? 'Deja listo lo de tu primer día' : undefined

@@ -11,7 +11,7 @@ import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { DatosDeIngreso } from '@/components/proto/DatosDeIngreso'
 import { useUsuario } from '@/context/UsuarioContext'
 import { useMisProcesos } from '@/lib/misProcesos'
-import { archivoDe, useEntregas } from '@/lib/documentos'
+import { datosDe, documentoListo, useEntregas } from '@/lib/documentos'
 import { procesoWeb } from '@/lib/puente'
 import { usePerfil } from '@/lib/perfil'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
@@ -50,9 +50,11 @@ export default function IngresoPage() {
   const docs = puesto ? documentosObligatorios(puesto) : []
   const ingreso = datosIngreso(ingresos, c.id)
   const lista = queFaltaParaEntrar(ingreso, {
-    listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length,
+    listos: docs.filter(d => documentoListo(entregas, c.id, d.id)).length,
     total: docs.length,
-  }, { selfie: Boolean(perfil.selfie), correo: Boolean(perfil.correo && perfil.correoValidado) })
+  }, { selfie: Boolean(perfil.selfie), correo: Boolean(perfil.correo && perfil.correoValidado) }, {
+    domicilio: Boolean(datosDe(entregas, c.id, 'domicilio')), cuenta: Boolean(datosDe(entregas, c.id, 'cuenta')?.valores.clabe),
+  })
   const faltan = cuantoFalta(lista)
   const listos = lista.length - faltan
 

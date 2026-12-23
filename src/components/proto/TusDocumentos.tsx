@@ -7,7 +7,7 @@ import { documentosEsenciales } from '@/data/documentos'
 import type { Proceso } from '@/data/procesos'
 import { fecha } from '@/data/vacantes'
 import { procesoWeb } from '@/lib/puente'
-import { archivoDe, entregaDe, mandarDocumentos, useEntregas } from '@/lib/documentos'
+import { documentoListo, entregaDe, mandarDocumentos, useEntregas } from '@/lib/documentos'
 
 /**
  * Etapa «Verifica tu identidad» (D-37, CH-14): la foto de su INE, nada más. RH revisa que el
@@ -18,7 +18,7 @@ export function TusDocumentos({ c }: { c: Proceso }) {
   const entregas = useEntregas()
   const docs = documentosEsenciales()
   const total = docs.length
-  const listos = docs.filter(d => archivoDe(entregas, c.id, d.id)).length
+  const listos = docs.filter(d => documentoListo(entregas, c.id, d.id)).length
   const completo = listos === total
   // RH le pidió corregir sus datos: se vuelve a abrir aunque ya los haya mandado.
   const web = procesoWeb(c)
