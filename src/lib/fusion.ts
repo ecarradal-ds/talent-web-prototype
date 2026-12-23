@@ -7,6 +7,7 @@
 //
 // Reglas:
 // - Objetos: se fusiona campo por campo.
+// - Objetos con `propuesta` (la entrevista): si son propuestas distintas, gana completa la más reciente.
 // - Listas de objetos con `id` (o de pares `[clave, valor]`): se fusionan por id (agregar, editar y quitar los míos; lo de los
 //   demás se queda). El orden es el de la base actual, con los nuevos al final.
 // - Listas de valores simples: como conjunto (agrega y quita los míos).
@@ -30,6 +31,10 @@ export function fusionar(base: J, mio: J, suyo: J): J {
   if (igual(suyo, base) || suyo === undefined) return mio // nadie más lo cambió
 
   if (esObjeto(mio) && esObjeto(suyo)) {
+    // Dos propuestas distintas (RH movió la entrevista) no se mezclan: la respuesta a la anterior no vale para la nueva.
+    if (typeof mio.propuesta === 'number' && typeof suyo.propuesta === 'number' && mio.propuesta !== suyo.propuesta) {
+      return mio.propuesta > suyo.propuesta ? mio : suyo
+    }
     const b = esObjeto(base) ? base : {}
     const r: Record<string, J> = { ...suyo }
     for (const k of new Set([...Object.keys(b), ...Object.keys(mio)])) {
