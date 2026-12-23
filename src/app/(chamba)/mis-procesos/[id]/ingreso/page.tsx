@@ -15,7 +15,7 @@ import { archivoDe, useEntregas } from '@/lib/documentos'
 import { procesoWeb } from '@/lib/puente'
 import { usePerfil } from '@/lib/perfil'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
-import { documentosExtras } from '@/data/documentos'
+import { documentosObligatorios } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import { ingresoDe as diaDeIngreso } from '@/data/procesos'
 import { fecha } from '@/data/vacantes'
@@ -47,7 +47,7 @@ export default function IngresoPage() {
   }
 
   const puesto = puestos.find(p => p.id === c.puesto)
-  const docs = puesto ? documentosExtras(puesto) : []
+  const docs = puesto ? documentosObligatorios(puesto) : []
   const ingreso = datosIngreso(ingresos, c.id)
   const lista = queFaltaParaEntrar(ingreso, {
     listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length,

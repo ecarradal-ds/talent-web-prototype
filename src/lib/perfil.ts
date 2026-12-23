@@ -19,9 +19,7 @@ export interface Perfil {
   colonia?: string
   /** Segundos de su nota de voz, si la grabó. */
   notaVoz?: number
-  /** Qué días puede: Lunes, Martes… */
-  dias: string[]
-  /** Qué turnos: Mañana, Tarde, Noche. */
+  /** Qué turnos puede: Mañana, Tarde, Noche. Orienta a RH, no descarta. Los días ya no se preguntan: los pone la vacante. */
   turnos: string[]
   /** En qué ha trabajado: Reparto, Almacén… */
   oficios: string[]
@@ -40,7 +38,6 @@ export interface Perfil {
   selfie?: { foto: string; tomada: string }
 }
 
-export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 export const TURNOS = ['Mañana', 'Tarde', 'Noche']
 export const OFICIOS = [
   'Reparto', 'Almacén', 'Tienda', 'Limpieza', 'Cocina',
@@ -59,7 +56,7 @@ export const MAX_VOZ_SEGUNDOS = 300
 /** Los papeles que piden casi todos los puestos. Subirlos antes le ahorra tiempo después. */
 export const DOCUMENTOS_BASE = ['ine', 'nss', 'csf']
 
-const VACIO: Perfil = { telefono: '', dias: [], turnos: [], oficios: [] }
+const VACIO: Perfil = { telefono: '', turnos: [], oficios: [] }
 
 /**
  * Cada persona tiene lo suyo: el perfil, los documentos y los datos de ingreso se guardan por
@@ -93,7 +90,6 @@ function normalizar(p: Partial<Perfil>): Perfil {
     colonia: p.colonia,
     escolaridad: p.escolaridad,
     notaVoz: p.notaVoz,
-    dias: Array.isArray(p.dias) ? p.dias : [],
     turnos: Array.isArray(p.turnos) ? p.turnos : [],
     oficios: Array.isArray(p.oficios) ? p.oficios : [],
     cv: p.cv,
@@ -154,7 +150,7 @@ export const alternar = (lista: string[], valor: string) =>
   lista.includes(valor) ? lista.filter(x => x !== valor) : [...lista, valor]
 
 /**
- * Qué tan completo está. Son ocho cosas y todas valen lo mismo: ninguna es obligatoria, pero
+ * Qué tan completo está. Son siete cosas y todas valen lo mismo: ninguna es obligatoria, pero
  * cada una le ayuda a quien va a decidir. La experiencia cuenta una sola vez, la haya
  * contado por voz o con su CV: son dos caminos para lo mismo, no dos requisitos.
  */
@@ -162,7 +158,6 @@ export function queTanCompleto(p: Perfil, documentosBase: number) {
   const partes = [
     Boolean(p.colonia?.trim()),
     Boolean(p.notaVoz) || Boolean(p.cv),
-    p.dias.length > 0,
     p.turnos.length > 0,
     p.oficios.length > 0,
     documentosBase > 0,

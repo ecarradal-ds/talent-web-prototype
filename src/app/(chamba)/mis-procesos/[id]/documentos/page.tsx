@@ -17,7 +17,7 @@ import { useMisProcesos } from '@/lib/misProcesos'
 import { usePerfil } from '@/lib/perfil'
 import { estadoIdentidad } from '@/lib/identidad'
 import { archivoDe, entregaDe, mandarDocumentos, ponerDocumento, useEntregas } from '@/lib/documentos'
-import { documentosEsenciales, documentosExtras } from '@/data/documentos'
+import { documentosEsenciales, documentosExtras, esOpcional } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import { pasoVisible } from '@/data/procesos'
 import { fecha } from '@/data/vacantes'
@@ -48,22 +48,24 @@ export default function DocumentosPage() {
   const enIngreso = pasoVisible(c.etapa) === 'a-alta' || c.etapa === 'contratado'
   const puesto = puestos.find(p => p.id === c.puesto)
   const docs = enIngreso ? (puesto ? documentosExtras(puesto) : []) : documentosEsenciales()
+  // Los opcionales se ofrecen, pero no cuentan en lo que falta.
+  const obligatorios = enIngreso ? docs.filter(d => !esOpcional(d.id)) : docs
   const entrega = entregaDe(entregas, c.id)
   // Los base ya pueden venir de su perfil: lo que adelantó cuenta aquí.
-  const docsListos = docs.filter(d => archivoDe(entregas, c.id, d.id)).length
+  const docsListos = obligatorios.filter(d => archivoDe(entregas, c.id, d.id)).length
   // RH le pidió corregir su INE: puede volver a mandarla aunque ya la haya mandado.
   const porCorregir = !enIngreso && procesoWeb(c)?.docs?.ine === 'revisar'
   // En el ingreso la selfie es obligatoria (la foto de su expediente y la del reloj checador). Si ya la adelantó en su
   // perfil, aquí sale lista.
   const datos = enIngreso ? [Boolean(perfil.selfie)] : porCorregir ? [cambioIne] : []
-  const total = docs.length + datos.length
+  const total = obligatorios.length + datos.length
   const listos = docsListos + datos.filter(Boolean).length
   const completo = total > 0 && listos === total
   // El botón no se apaga sin decir por qué (M-22): lo primero que falta, dicho arriba de él.
   const primeroQueFalta = completo ? undefined
     : enIngreso
       ? (!perfil.selfie ? 'tu selfie'
-        : docs.find(d => !archivoDe(entregas, c.id, d.id))?.nombre)
+        : obligatorios.find(d => !archivoDe(entregas, c.id, d.id))?.nombre)
       : porCorregir ? 'otra foto de tu INE' : 'la foto de tu INE'
   const volver = `/mis-procesos/${c.id}`
   const verificada = !enIngreso && estadoIdentidad({ web: procesoWeb(c), enviado: Boolean(entrega.enviado) }) === 'verificada'
@@ -131,6 +133,7 @@ export default function DocumentosPage() {
               <div key={d.id} className="flex flex-col gap-2">
                 <SubirDocumento
                   doc={d}
+                  opcional={enIngreso && esOpcional(d.id)}
                   archivo={archivoDe(entregas, c.id, d.id)}
                   cambiar={archivo => { ponerDocumento(c.id, d.id, archivo); if (d.id === 'ine') setCambioIne(Boolean(archivo)) }}
                 />

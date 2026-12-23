@@ -13,11 +13,13 @@ import type { TipoDocumento } from '@/data/catalogos'
  * el alta, donde ya es obligatorio, y en el perfil, donde todavía es opcional.
  */
 export function SubirDocumento({
-  doc, archivo, cambiar,
+  doc, archivo, cambiar, opcional = false,
 }: {
   doc: TipoDocumento
   archivo?: string
   cambiar: (archivo?: string) => void
+  /** En el ingreso: se ofrece, pero no frena nada. */
+  opcional?: boolean
 }) {
   const [conCamara, setConCamara] = useState(false)
 
@@ -33,7 +35,7 @@ export function SubirDocumento({
             : <FileText className="w-5 h-5" aria-hidden="true" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-slate-900 dark:text-slate-100">{doc.nombre}</p>
+          <p className="text-base font-semibold text-slate-900 dark:text-slate-100">{doc.nombre}{opcional && <span className="font-normal text-slate-500 dark:text-slate-400"> · Opcional</span>}</p>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
             {comoConseguirlo[doc.id] ?? doc.descripcionIA}
           </p>

@@ -261,6 +261,9 @@ export default function ProcesoPage() {
                   </p>
                 </div>
               </div>
+              {!bajaDe(c.nombre) && (
+                <Button size="lg" fullWidth variant="secondary" onClick={() => router.push('/mi-trabajo')}>Ver mi trabajo</Button>
+              )}
             </Card>
           ) : c.etapa === 'nuevo' || c.etapa === 'contactado' || c.etapa === 'pruebas' ? (
             // Mientras no le toca hacer nada, solo se le dice qué sigue. Lo que sí le toca va dentro de su paso, abajo.

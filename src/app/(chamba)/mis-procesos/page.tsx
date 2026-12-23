@@ -16,7 +16,7 @@ import { useMisProcesos } from '@/lib/misProcesos'
 import { useCierres } from '@/lib/cierre'
 import { useQueLeToca } from '@/lib/queHacer'
 import { archivoDe, useEntregas } from '@/lib/documentos'
-import { documentosDe } from '@/data/documentos'
+import { documentosDe, esOpcional } from '@/data/documentos'
 import { DOCUMENTOS_BASE } from '@/lib/perfil'
 import { proximoPaso, type Proceso, type Rechazo } from '@/data/procesos'
 import { puestos } from '@/data/personas'
@@ -112,7 +112,7 @@ function MisProcesos() {
     const puesto = puestos.find(p => p.id === c.puesto)
     if (!puesto) return false
     return documentosDe(puesto).some(d =>
-      DOCUMENTOS_BASE.includes(d.id) && !archivoDe(entregas, c.id, d.id))
+      DOCUMENTOS_BASE.includes(d.id) && !esOpcional(d.id) && !archivoDe(entregas, c.id, d.id))
   })
 
   // Mientras busca chamba, una sola invitación a completar su perfil (CH-02). A quien ya quedó o ya trabaja aquí, no.

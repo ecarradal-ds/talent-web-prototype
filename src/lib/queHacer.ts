@@ -2,7 +2,7 @@
 
 import type { Proceso } from '@/data/procesos'
 import type { Sesion } from '@/context/UsuarioContext'
-import { documentosExtras } from '@/data/documentos'
+import { documentosObligatorios } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import { pendientesDe, tituloAccion, useAccionesHechas } from './acciones'
 import { useCierres } from './cierre'
@@ -53,7 +53,7 @@ export function useQueLeToca(procesos: Proceso[]): (c: Proceso) => string | unde
     }
     if (c.etapa === 'a-alta') {
       const puesto = puestos.find(p => p.id === c.puesto)
-      const docs = puesto ? documentosExtras(puesto) : []
+      const docs = puesto ? documentosObligatorios(puesto) : []
       const faltan = cuantoFalta(queFaltaParaEntrar(
         datosIngreso(ingresos, c.id),
         { listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length, total: docs.length },

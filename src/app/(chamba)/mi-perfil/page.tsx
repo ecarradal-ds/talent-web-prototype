@@ -1,21 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Briefcase, CheckCircle2, FileText, IdCard, LogOut, MapPin, Phone, Shield } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ChevronRight, FileText, IdCard, LogOut, Phone, Shield } from 'lucide-react'
 import { Avatar, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { AccionesPendientes } from '@/components/proto/AccionesPendientes'
 import { InvitaPerfil, useQueTanCompleto } from '@/components/proto/InvitaPerfil'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
-import { useCierres } from '@/lib/cierre'
-import { bajaDe, procesoWeb, usePuente } from '@/lib/puente'
+import { useMiTrabajo } from '@/lib/miTrabajo'
+import { bajaDe, usePuente } from '@/lib/puente'
 import { useMisProcesos } from '@/lib/misProcesos'
-import { empleado, formatoTelefono } from '@/data/usuario'
-import { ingresoDe } from '@/data/procesos'
-import { nombre as nombreDe, sedes } from '@/data/catalogos'
-import { puestos } from '@/data/personas'
-import { fecha } from '@/data/vacantes'
+import { formatoTelefono } from '@/data/usuario'
 
 function Dato({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta: string; valor: string }) {
   return (
@@ -33,16 +29,10 @@ export default function MiPerfilPage() {
   const { sesion, salir } = useUsuario()
   const procesos = useMisProcesos(sesion)
 
-  // Si uno de sus procesos llegó hasta el final, su perfil ya es el de alguien que trabaja aquí.
+  // Dónde, cuándo y con quién trabaja se ve en Mi trabajo; aquí solo se dice que ya es de la casa.
   usePuente()
-  const cierreDe = useCierres(procesos) // el puesto que dejó por cambiarse ya no cuenta
-  const baja = sesion ? bajaDe(sesion.nombre) : undefined
-  const contratado = baja ? undefined : [...procesos].filter(p => p.etapa === 'contratado' && !cierreDe(p)).sort((x, y) => ingresoDe(y).localeCompare(ingresoDe(x)))[0] // el más reciente: si cambió de puesto, es el nuevo
-  const suPuesto = contratado ? puestos.find(p => p.id === contratado.puesto) : undefined
-  const trabajaAqui = !baja && (Boolean(sesion?.esEmpleado) || Boolean(contratado))
-  const puestoActual = suPuesto?.nombre ?? empleado.puesto
-  const sedeActual = suPuesto ? nombreDe(sedes, suPuesto.sede) : empleado.sede
-  const ingresoActual = contratado ? (procesoWeb(contratado)?.oferta?.inicio ?? ingresoDe(contratado)) : empleado.ingreso
+  const trabajo = useMiTrabajo()
+  const baja = sesion && !trabajo ? bajaDe(sesion.nombre) : undefined
 
   const { listos, total } = useQueTanCompleto()
   // Lo que llenó vive en su propia pantalla, llena o no: el perfil es para ver cómo va y
@@ -63,15 +53,15 @@ export default function MiPerfilPage() {
               <p className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
                 {sesion?.nombre}
               </p>
-              {trabajaAqui ? (
+              {trabajo ? (
                 <>
-                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">{puestoActual}</p>
-                  <Badge size="sm" variant="success" className="mt-1">Ya trabajas aquí</Badge>
+                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">{trabajo.puesto}</p>
+                  <Badge size="sm" variant={trabajo.saliendo ? 'warning' : 'success'} className="mt-1">{trabajo.saliendo ? 'Salida en proceso' : 'Ya trabajas aquí'}</Badge>
                 </>
               ) : baja ? (
                 <>
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {baja.tipo === 'salida' ? 'Tu salida está en proceso' : 'Tu salida de Daystore quedó cerrada'}
+                    Tu salida de Daystore quedó cerrada
                   </p>
                   {!baja.vetado && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Puedes postularte a más vacantes.</p>}
                 </>
@@ -83,16 +73,30 @@ export default function MiPerfilPage() {
             </div>
           </Card>
 
+          {trabajo && (
+            <Link href="/mi-trabajo" className="mt-3 block cursor-pointer">
+              <Card padding="md" hoverable className="flex items-center gap-3">
+                <IdCard className="w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold text-slate-900 dark:text-slate-100">Mi trabajo</span>
+                  <span className="block text-sm text-slate-500 dark:text-slate-400">Tu lugar, tu horario y tu jefe</span>
+                </span>
+                <ChevronRight className="w-6 h-6 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+              </Card>
+            </Link>
+          )}
+
           {/* Lo que RH le pidió (actualizar un documento, encuesta de salida…). */}
           <AccionesPendientes procesos={procesos} conPuesto className="mt-4 flex flex-col gap-2" />
 
           {/*
             Mientras falte algo, la puerta a sus datos es la invitación (CH-02): una sola tarjeta, con su avance.
-            Nada es obligatorio, pero RH ve primero los perfiles completos.
+            Nada es obligatorio, pero RH ve primero los perfiles completos. A quien ya trabaja aquí no se le ofrece
+            «conseguir chamba más rápido»: entra a sus datos por la tarjeta de abajo.
           */}
-          {!completo && <InvitaPerfil conAvance className="mt-4" />}
+          {!completo && !trabajo && <InvitaPerfil conAvance className="mt-4" />}
 
-          {completo && (
+          {completo && !trabajo && (
             <p className="mt-4 flex items-center gap-2 text-base text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
               Tu perfil está completo. Así te tomamos en cuenta para más vacantes.
@@ -103,7 +107,7 @@ export default function MiPerfilPage() {
             Con el perfil completo, la puerta a sus datos es esta tarjeta. En el teléfono va sin la
             explicación, que ahí ocuparía media pantalla para decir lo que el título ya dice.
           */}
-          {completo && (
+          {(completo || trabajo) && (
           <Link href="/mi-perfil/datos" className="block cursor-pointer">
             <Card padding="md" hoverable className="mt-3 flex flex-col gap-3">
               {/* El icono y el nombre en el mismo renglón: se lee de un vistazo. */}
@@ -116,7 +120,7 @@ export default function MiPerfilPage() {
                 </span>
               </span>
               <span className="hidden text-base text-slate-500 lg:[.vista-web_&]:block dark:text-slate-400">
-                Dónde vives, tu experiencia, los días y turnos que puedes, y tus papeles.
+                Dónde vives, tu experiencia, los turnos que puedes, y tus papeles.
                 Cámbialo cuando quieras.
               </span>
               <span className="flex items-center gap-1 text-base font-medium text-blue-600 dark:text-blue-400">
@@ -135,24 +139,6 @@ export default function MiPerfilPage() {
               etiqueta="Celular"
               valor={formatoTelefono(sesion?.telefono ?? '')}
             />
-            {trabajaAqui && (
-              <>
-                {sesion?.esEmpleado && (
-                  <>
-                    <Separator />
-                    <Dato icono={<IdCard className="w-5 h-5" aria-hidden="true" />} etiqueta="Tu número" valor={empleado.numero} />
-                  </>
-                )}
-                <Separator />
-                <Dato
-                  icono={<Briefcase className="w-5 h-5" aria-hidden="true" />}
-                  etiqueta={contratado ? 'Entras el' : 'Entraste el'}
-                  valor={fecha(ingresoActual)}
-                />
-                <Separator />
-                <Dato icono={<MapPin className="w-5 h-5" aria-hidden="true" />} etiqueta="Dónde trabajas" valor={sedeActual} />
-              </>
-            )}
           </Card>
 
           <Card padding="md" className="mt-4 flex flex-col gap-4">

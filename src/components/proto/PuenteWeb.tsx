@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { recibirResumen, retomarPuente, type ResumenPuente } from '@/lib/puente'
 import { datosIngreso } from '@/lib/ingreso'
-import { documentosDeIngreso, documentosDelPuesto } from '@/data/documentos'
+import { documentosDeIngreso, documentosDelPuesto, esOpcional } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import { accionesHechas } from '@/lib/acciones'
 
@@ -29,7 +29,7 @@ function armar() {
   const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
   const envios: Record<string, Record<string, number>> = {}
   const archivos: Record<string, Record<string, string>> = {}
-  const perfiles = leer<Record<string, { curp?: string; rfc?: string; satVerificado?: string; selfie?: { foto: string; tomada: string }; colonia?: string; correo?: string; correoValidado?: boolean; dias?: string[]; turnos?: string[]; oficios?: string[]; escolaridad?: string }>>('chamba-perfiles', {})
+  const perfiles = leer<Record<string, { curp?: string; rfc?: string; satVerificado?: string; selfie?: { foto: string; tomada: string }; colonia?: string; correo?: string; correoValidado?: boolean; turnos?: string[]; oficios?: string[]; escolaridad?: string }>>('chamba-perfiles', {})
   for (const [id, e] of Object.entries(entregas)) {
     if (!e.enviado || id === 'perfil' || id.startsWith('perfil:')) continue
     const ms = e.enviadoMs ?? (Date.parse(e.enviado) || 1)
@@ -58,8 +58,8 @@ function armar() {
       correo: Boolean(perfil?.correo && perfil?.correoValidado),
       // El RFC sale de la constancia fiscal: no se le pide escribirlo.
       fiscal: tiene('csf'),
-      'docs-ingreso': documentosDeIngreso().filter(x => x.id !== 'csf').every(x => tiene(x.id)),
-      'docs-puesto': !puesto || documentosDelPuesto(puesto).every(x => tiene(x.id)),
+      'docs-ingreso': documentosDeIngreso().filter(x => x.id !== 'csf' && !esOpcional(x.id)).every(x => tiene(x.id)),
+      'docs-puesto': !puesto || documentosDelPuesto(puesto).every(x => esOpcional(x.id) || tiene(x.id)),
       selfie: Boolean(perfiles[sol?.telefono ?? '']?.selfie),
     }
     const docs = [...documentosDeIngreso(), ...(puesto ? documentosDelPuesto(puesto) : [])]
@@ -88,7 +88,7 @@ function armar() {
     // Dónde vive (su colonia, si la puso en su perfil): RH lo ve en «Vive en» (M-15). Y su correo, ya verificado en el ingreso.
     const conColonia = { ...s, ...(p?.colonia?.trim() ? { colonia: p.colonia.trim() } : {}), ...(!s.correo && p?.correo && p.correoValidado ? { correo: p.correo } : {}),
       // Lo que contó en su perfil: RH lo ve junto a las preguntas de la llamada, para no volver a preguntárselo.
-      ...(p?.dias?.length ? { dias: p.dias } : {}), ...(p?.turnos?.length ? { turnos: p.turnos } : {}), ...(p?.oficios?.length ? { oficios: p.oficios } : {}),
+      ...(p?.turnos?.length ? { turnos: p.turnos } : {}), ...(p?.oficios?.length ? { oficios: p.oficios } : {}),
       ...(!s.escolaridad && p?.escolaridad ? { escolaridad: p.escolaridad } : {}) }
     return p?.curp || p?.rfc || p?.satVerificado ? { ...conColonia, identidad: { curp: p.curp, rfc: p.rfc, sat: p.satVerificado } } : conColonia
   })

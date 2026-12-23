@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Briefcase, CircleQuestionMark, ClipboardList, LogIn, User } from 'lucide-react'
+import { Briefcase, CircleQuestionMark, ClipboardList, IdCard, LogIn, User } from 'lucide-react'
 import { Menu } from 'lucide-react'
 import { Button, Logo, Tooltip } from '@/components/ds'
 import { alternarMenu, useMenuEnIconos } from '@/lib/vista'
 import { UsuarioLateral } from '@/components/proto/UsuarioLateral'
 import { cn } from '@/lib/utils'
 import { useUsuario } from '@/context/UsuarioContext'
+import { useMiTrabajo } from '@/lib/miTrabajo'
 
 /**
  * El menú de Chamba, según quién esté usando la app. Quien llega sin cuenta ve las vacantes
@@ -22,6 +23,9 @@ const conCuenta = [
   // interrogación en una esquina.
   { href: '/ayuda', label: 'Ayuda', Icon: CircleQuestionMark },
 ]
+
+/** Solo para quien ya trabaja en Daystore, y va primero: es lo suyo; buscar otra vacante es lo de menos. */
+const miTrabajo = { href: '/mi-trabajo', label: 'Mi trabajo', Icon: IdCard }
 
 const sinCuenta = [
   { href: '/vacantes', label: 'Vacantes', Icon: Briefcase },
@@ -38,7 +42,8 @@ const sinCuenta = [
 export function useTabs(donde: 'lado' | 'abajo') {
   const { sesion, listo } = useUsuario()
   // Mientras no hidrata se enseña lo mismo que pintó el servidor, para no mover el piso.
-  const destinos = listo && sesion ? conCuenta : sinCuenta
+  const trabajo = useMiTrabajo()
+  const destinos = !listo || !sesion ? sinCuenta : trabajo ? [miTrabajo, ...conCuenta] : conCuenta
   // Con el menú abajo no hay pie donde poner la cuenta, así que ahí sí van en la lista.
   if (donde === 'abajo') return destinos
   return destinos.filter(t => t.href !== '/mi-perfil' && t.href !== '/entrar')
@@ -49,7 +54,7 @@ const esActivo = (pathname: string, href: string) =>
 
 /** Cómo se llama la sección en la que está, para el encabezado de la web. */
 export const seccionDe = (pathname: string) =>
-  [...conCuenta, ...sinCuenta].find(t => esActivo(pathname, t.href))?.label
+  [miTrabajo, ...conCuenta, ...sinCuenta].find(t => esActivo(pathname, t.href))?.label
 
 /**
  * En la computadora el menú no va abajo: va a un lado, que es donde se busca en una web. Es
@@ -131,7 +136,9 @@ export function BarraInferior() {
             href={href}
             aria-current={activo ? 'page' : undefined}
             className={cn(
-              'flex min-h-16 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-medium transition-colors',
+              'flex min-h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 whitespace-nowrap font-medium transition-colors',
+              // Con Mi trabajo son cinco: un punto menos para que «Mis procesos» quepa en un renglón.
+              tabs.length > 4 ? 'text-[11px]' : 'text-xs',
               activo ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100',
             )}
           >

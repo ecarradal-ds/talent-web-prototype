@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { horarioDicho, horarios, sedes } from '@/data/catalogos'
 import { candidatos, puestos, type EtapaSeleccion, type Puesto } from '@/data/personas'
 import type { Paso } from '@/data/procesos'
+import { fijarDocumentosPedidos, type DocumentosPedidos } from '@/data/documentos'
 import { vacantes, type Vacante } from '@/data/vacantes'
 import { soloDigitos } from '@/data/usuario'
 import { purgarSolicitudes, type Solicitud } from './solicitudes'
@@ -19,7 +20,19 @@ export interface AccionPuente { id: string; tipo: 'corregir-documento' | 'actual
 /** `vetado`: no recontratable. No se le invita a volver a postularse (tampoco se le dice el porqué). */
 export interface BajaPuente { nombre: string; tipo: 'baja' | 'salida'; motivo: string; vetado?: boolean }
 export interface InvitacionPuente { id: string; telefono: string; nombre: string; puestoId: string }
-export interface ResumenPuente { vacantes: VacantePuente[]; puestos?: Puesto[]; procesos: ProcesoPuente[]; invitaciones?: InvitacionPuente[]; bajas?: BajaPuente[] }
+/** Quien trabaja hoy en Daystore, para «Mi trabajo». Mismo contrato que `people-management-prototype/src/features/puente/empleados.ts`. Sin sueldo. */
+export interface EmpleadoPuente {
+  /** Id de su contratación: el de la postulación en Chamba (`s-…`), o el de la persona si no entró por Chamba. */
+  id: string
+  nombre: string; numero: string; puestoId: string; ingreso: string
+  horario?: { turno: string; dias: string; horasSemana: number }
+  /** Sin valor: el puesto del jefe está vacío. */
+  jefe?: { nombre: string; puesto?: string }
+  aprobador?: string
+  equipo: string[]
+  saliendo?: boolean
+}
+export interface ResumenPuente { vacantes: VacantePuente[]; puestos?: Puesto[]; procesos: ProcesoPuente[]; invitaciones?: InvitacionPuente[]; bajas?: BajaPuente[]; empleados?: EmpleadoPuente[]; /** Qué documentos pide el ingreso y cuáles son opcionales. */ documentos?: DocumentosPedidos }
 
 /** Las vacantes de fábrica, antes de que la web mande las suyas: es lo que el servidor dibuja. */
 const estaticas: Vacante[] = [...vacantes]
@@ -52,6 +65,7 @@ function limpiarDe(puestoIds: string[]) {
 
 /** Pone las vacantes de la web en las listas que usa toda la app, en el mismo arreglo. */
 function aplicar(r: ResumenPuente) {
+  fijarDocumentosPedidos(r.documentos)
   if (r.puestos) {
     // Lo que RH eliminó en la web se va también de aquí: el puesto y todo lo suyo (solicitudes, ofertas, documentos, ingreso).
     const vivos = new Set(r.puestos.map(p => p.id))
@@ -107,6 +121,7 @@ export function retomarPuente() {
 export const usePuente = () => useSyncExternalStore(suscribir, () => version, () => 0)
 
 export const procesosDeLaWeb = () => resumen?.procesos ?? []
+export const empleadosDeLaWeb = () => resumen?.empleados ?? []
 export const invitacionesDe = (telefono: string) => (resumen?.invitaciones ?? []).filter(i => soloDigitos(i.telefono) === soloDigitos(telefono))
 
 const ETAPAS: Record<string, Paso> = {

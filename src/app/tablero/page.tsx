@@ -11,7 +11,7 @@ import { useUsuario } from '@/context/UsuarioContext'
 import { reloj } from '@/components/proto/MiExperiencia'
 import { archivoDe, clavePerfil, entregaDe, useEntregas } from '@/lib/documentos'
 import { cuantoFalta, datosIngreso, queFaltaParaEntrar, textoDomicilioCorto, useIngresos } from '@/lib/ingreso'
-import { documentosExtras } from '@/data/documentos'
+import { documentosObligatorios } from '@/data/documentos'
 import { soloDigitos, varianteEtapa } from '@/data/usuario'
 import { preguntasDe, usePreguntas } from '@/lib/preguntas'
 import { tiposDocumento } from '@/data/catalogos'
@@ -37,7 +37,7 @@ function SuPerfil({ telefono }: { telefono: string }) {
   const entregas = useEntregas()
   const papeles = tiposDocumento.filter(d => entregaDe(entregas, clavePerfil(soloDigitos(telefono))).archivos[d.id])
   const hay = perfil.colonia || perfil.notaVoz || perfil.cv
-    || perfil.dias.length || perfil.turnos.length || perfil.oficios.length || papeles.length
+    || perfil.turnos.length || perfil.oficios.length || papeles.length
   if (!hay) return null
 
   const renglon = (etiqueta: string, valor: React.ReactNode) => (
@@ -53,7 +53,6 @@ function SuPerfil({ telefono }: { telefono: string }) {
       <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Lo que nos contó</p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
         {perfil.colonia && renglon('Vive en', perfil.colonia)}
-        {perfil.dias.length > 0 && renglon('Días', perfil.dias.join(', '))}
         {perfil.turnos.length > 0 && renglon('Turnos', perfil.turnos.join(', '))}
         {perfil.oficios.length > 0 && renglon('Ha trabajado en', perfil.oficios.join(', '))}
         {perfil.notaVoz && renglon('Experiencia', (
@@ -82,7 +81,7 @@ function CompletarElIngreso({ id, puestoId }: { id: string; puestoId?: string })
   const entregas = useEntregas()
   const ingresos = useIngresos()
   const puesto = puestos.find(p => p.id === puestoId)
-  const docs = puesto ? documentosExtras(puesto) : []
+  const docs = puesto ? documentosObligatorios(puesto) : []
   const ingreso = datosIngreso(ingresos, id)
   const lista = queFaltaParaEntrar(ingreso, {
     listos: docs.filter(d => archivoDe(entregas, id, d.id)).length,

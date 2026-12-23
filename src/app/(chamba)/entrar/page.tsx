@@ -7,6 +7,7 @@ import { Alert, Avatar, Button, Input } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { CambieDeCelular } from '@/components/proto/CambieDeCelular'
 import { useUsuario } from '@/context/UsuarioContext'
+import { yaTrabajaAqui } from '@/lib/miTrabajo'
 import { formatoTelefono, soloDigitos } from '@/data/usuario'
 import { buscarCuenta, useCuentas, type Cuenta } from '@/lib/cuentas'
 
@@ -24,7 +25,8 @@ function Entrar() {
   const cuentas = useCuentas()
 
   // De dónde vino, para devolverla ahí al terminar.
-  const volver = params.get('volver') || '/mis-procesos'
+  const pedido = params.get('volver')
+  const volver = pedido || '/mis-procesos'
   const [paso, setPaso] = useState<Paso>('celular')
   const [telefono, setTelefono] = useState('')
   const [nombre, setNombre] = useState('')
@@ -34,9 +36,10 @@ function Entrar() {
   const nombreValido = nombre.trim().split(/\s+/).length >= 2
 
   const entrarComo = (c: Pick<Cuenta, 'telefono' | 'nombre' | 'esEmpleado'>) => {
-    entrar({ telefono: c.telefono, nombre: c.nombre, esEmpleado: Boolean(c.esEmpleado) })
-    // Quien entra desde Vacantes cae en Mis procesos: ahí ve si le toca hacer algo.
-    router.replace(volver === '/vacantes' ? '/mis-procesos' : volver)
+    const suya = { telefono: c.telefono, nombre: c.nombre, esEmpleado: Boolean(c.esEmpleado) }
+    entrar(suya)
+    // Quien entra desde Vacantes cae en Mis procesos, donde ve si le toca hacer algo; quien ya trabaja aquí, en Mi trabajo.
+    router.replace(pedido && pedido !== '/vacantes' ? pedido : yaTrabajaAqui(suya) ? '/mi-trabajo' : '/mis-procesos')
   }
 
   const conCelular = () => {

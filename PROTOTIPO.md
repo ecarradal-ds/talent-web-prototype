@@ -52,7 +52,8 @@ día que haya backend, es lo único que cambia.
 
 Sin sesión se ven las vacantes y **sí se puede postular**: lo que pide cuenta es seguir el
 proceso. El menú de abajo está siempre, y cambia con la sesión: sin ella son **Vacantes** y
-**Ayuda**; con ella, Vacantes, Mis procesos y Ayuda. La ayuda está en los dos, porque la duda
+**Ayuda**; con ella, Vacantes, Mis procesos y Ayuda; y quien ya trabaja en Daystore tiene además
+**Mi trabajo**, antes que todo lo demás. La ayuda está en los dos, porque la duda
 suele ser antes de postularse.
 
 **Entrar** y **Mi perfil** no están en la lista: los dos son de quién eres, y viven al pie
@@ -81,6 +82,7 @@ la pantalla lo dice con todas sus letras.
 | `/mis-procesos/[id]/ingreso` | Tu primer día: lo que falta para entrar, con su avance | Con cuenta |
 | `/mis-procesos/[id]/contrato` | El contrato por partes, y dónde se firma | Con cuenta |
 | `/mis-procesos/[id]/induccion` | Los tres videos de la inducción | Con cuenta |
+| `/mi-trabajo` | Tu puesto, lugar, horario, jefe, quién te aprueba, número y equipo. Solo informa; sin sueldo | Quien ya trabaja en Daystore |
 | `/mi-perfil` | Lo que cuentas de ti y tus datos | Con cuenta |
 | `/mi-perfil/datos` | Lo que contaste (arriba) y, plegado, «Adelanta tus papeles (opcional)» | Con cuenta |
 | `/ayuda` | Las dudas que más llegan | Los dos |
@@ -366,6 +368,15 @@ documentos quedan, vienen dos pasos más, que viven en Chamba y no en el catálo
   lleve su INE original. Es presencial a propósito: no se firma desde el teléfono.
 - **Contratado**: «Ya trabajas en Daystore», con la fecha de su primer día.
 
+### Mi trabajo, cuando ya trabaja aquí
+
+Al activarse su ingreso en People, a la persona le aparece **Mi trabajo** en el menú y la app abre ahí
+(si no tiene algo por hacer en un proceso). Es **solo informativo** y **nunca enseña el sueldo**. Sale de
+su vacante de hoy en People (`empleados` en el puente; `src/lib/miTrabajo.ts`), así que si se mueve de
+puesto cambia solo. Se le reconoce por el id de su postulación, no por su nombre. Con la salida iniciada
+dice «Salida en proceso»; cuando la salida se cierra, la sección desaparece. Si People todavía no manda
+su registro, se enseña lo que ya se sabe por su proceso y lo demás dice «Por confirmar».
+
 ### Mi perfil, lo que sube tu match
 
 El perfil no es una ficha de solo lectura: es lo que la persona cuenta de sí misma, y **nada
@@ -377,7 +388,7 @@ dos. Cuando está completo, la invitación se va y queda «Tu perfil está compl
 «Mis datos y documentos · Ver mis datos».
 
 **Mis datos más corto (CH-22).** Arriba solo lo que ayuda a encontrarle chamba: dónde vive, su
-experiencia (voz o CV) y en qué ha trabajado, escolaridad, días y turnos. Lo demás —correo,
+experiencia (voz o CV) y en qué ha trabajado, escolaridad y turnos (los días ya no: los pone la vacante y no descartan a nadie). Lo demás —correo,
 selfie, INE, la hoja de la CURP, NSS y la constancia fiscal— va plegado en **«Adelanta tus papeles
 (opcional)»**. Ahí la constancia dice «Valida tu identidad y destaca con RH»: si la valida con el
 SAT, el ingreso ya no se la pide. Al quedar en una vacante, el bloque se abre solo y se llama
@@ -391,7 +402,7 @@ que el título ya dice. Así el perfil es una pantalla corta —quién eres, có
 y tus avisos— y llenar es un trabajo aparte, con su propia pantalla
 (`src/components/proto/MisDatos.tsx`), así que no hay dos versiones del perfil que mantener.
 
-Los días, los turnos y los oficios se eligen **a toques**, sin teclado, porque esto se llena
+Los turnos y los oficios se eligen **a toques**, sin teclado, porque esto se llena
 en el teléfono y muchas veces de pie. La experiencia vive en **una sola sección**: se graba
 hasta cinco minutos o se sube el CV, con una de las dos basta y por eso cuenta una vez en la
 barra. En cuanto da una de las dos, los botones se van y queda solo lo que
@@ -691,3 +702,5 @@ Es verde lima a propósito, para que se note que es del prototipo y no de la app
 la esquina inferior derecha; en el teléfono, a la derecha y arriba de lo que esté pegado abajo:
 las pestañas y la barra de acción de la pantalla, marcadas con `data-pie`.
 Dentro de un iframe (Chamba en el modal de RH) no sale.
+
+**Documentos del ingreso (D-53, 2026-12-22):** cuáles se piden y cuáles son opcionales lo decide RH en People y llega por el puente (`documentos`, `src/data/documentos.ts`). Un opcional se muestra con «Opcional» y no cuenta en lo que falta. `IDS_INGRESO` solo es el respaldo si People no ha mandado los suyos.

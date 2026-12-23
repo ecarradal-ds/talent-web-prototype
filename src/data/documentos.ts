@@ -36,20 +36,36 @@ export function documentosEsenciales(): TipoDocumento[] {
     .filter((t): t is TipoDocumento => Boolean(t))
 }
 
-/** Los que se piden a todo ingreso al aceptar la oferta (con la INE de la verificación son los obligatorios para ingresar). */
+/** Los de todo ingreso de fábrica, mientras People no mande los suyos. */
 export const IDS_INGRESO = ['csf', 'curp', 'acta', 'domicilio', 'nss', 'cuenta']
 
-export const documentosDeIngreso = (): TipoDocumento[] =>
-  IDS_INGRESO.map(id => tiposDocumento.find(t => t.id === id)).filter((t): t is TipoDocumento => Boolean(t))
+/** Lo que RH eligió en People (Configuración › Documentos). Mismo contrato que `DocumentosPuente` de People. */
+export interface DocumentoPedido { id: string; nombre: string; obligatorio: boolean }
+export interface DocumentosPedidos { ingreso: DocumentoPedido[]; puesto: DocumentoPedido[] }
+let pedidos: DocumentosPedidos | undefined
+export const fijarDocumentosPedidos = (d?: DocumentosPedidos) => { pedidos = d }
 
-/** Los que elige el puesto al crearlo (acta, licencia, certificados…), fuera de los esenciales y los de todo ingreso. */
+const comoTipo = (d: DocumentoPedido): TipoDocumento =>
+  ({ ...(tiposDocumento.find(t => t.id === d.id) ?? { campos: [], validaciones: [], seguridad: 'Normal', descripcionIA: '', obligatorioEn: 0 }), id: d.id, nombre: d.nombre })
+
+export const documentosDeIngreso = (): TipoDocumento[] => pedidos
+  ? pedidos.ingreso.map(comoTipo)
+  : IDS_INGRESO.map(id => tiposDocumento.find(t => t.id === id)).filter((t): t is TipoDocumento => Boolean(t))
+
+/** Los que elige el puesto al crearlo (licencia, certificados…), fuera de los esenciales y los de todo ingreso. */
 export function documentosDelPuesto(puesto: Puesto): TipoDocumento[] {
+  if (pedidos) return pedidos.puesto.filter(d => puesto.documentos.includes(d.id)).map(comoTipo)
   const fuera = [...documentosEsenciales().map(d => d.id), ...IDS_INGRESO]
   return documentosDe(puesto).filter(d => !fuera.includes(d.id))
 }
 
-/** Lo que se pide ya en el ingreso: los de todo ingreso más los del puesto. */
+/** Un opcional se ofrece, pero no cuenta en lo que falta ni frena el ingreso. */
+export const esOpcional = (id: string) => [...(pedidos?.ingreso ?? []), ...(pedidos?.puesto ?? [])].some(d => d.id === id && !d.obligatorio)
+
+/** Lo que se pide ya en el ingreso: los de todo ingreso más los del puesto. Incluye los opcionales. */
 export const documentosExtras = (puesto: Puesto): TipoDocumento[] => [...documentosDeIngreso(), ...documentosDelPuesto(puesto)]
+/** De esos, los que sí tiene que entregar. */
+export const documentosObligatorios = (puesto: Puesto): TipoDocumento[] => documentosExtras(puesto).filter(d => !esOpcional(d.id))
 
 /** Los documentos que pide este puesto, en el orden en que conviene pedirlos. */
 export function documentosDe(puesto: Puesto): TipoDocumento[] {

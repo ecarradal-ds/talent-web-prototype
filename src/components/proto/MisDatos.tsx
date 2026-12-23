@@ -12,7 +12,7 @@ import { GrabarVoz, SubirArchivo } from '@/components/proto/MiExperiencia'
 import { useUsuario } from '@/context/UsuarioContext'
 import { useUbicacion } from '@/context/UbicacionContext'
 import {
-  alternar, DIAS, DOCUMENTOS_BASE, guardarPerfil, MAX_VOZ_SEGUNDOS, OFICIOS,
+  alternar, DOCUMENTOS_BASE, guardarPerfil, MAX_VOZ_SEGUNDOS, OFICIOS,
   TURNOS, usePerfil,
 } from '@/lib/perfil'
 import { entregaDe, PERFIL, ponerDocumento, useEntregas } from '@/lib/documentos'
@@ -78,7 +78,7 @@ export function MisDatos() {
   const [cambiandoCorreo, setCambiandoCorreo] = useState(false)
   const validado = Boolean(perfil.correo && perfil.correoValidado)
 
-  // CH-22: arriba solo lo que ayuda a encontrarle chamba (dónde vive, su experiencia, escolaridad, días y turnos).
+  // CH-22: arriba solo lo que ayuda a encontrarle chamba (dónde vive, su experiencia, escolaridad y turnos).
   // Lo demás —correo, selfie y documentos— va plegado en «Adelanta tus papeles». Se abre solo cuando ya
   // quedó en una vacante, porque ahí sí se los pedimos; antes, la persona decide si lo abre.
   const [papelesAbiertos, setPapelesAbiertos] = useState<boolean | null>(null)
@@ -165,14 +165,7 @@ export function MisDatos() {
         />
       </div>
 
-      <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">
-        ¿Qué días puedes?
-      </h3>
-      <div className="mt-3">
-        <Toques opciones={DIAS} elegidas={perfil.dias} cambiar={dias => guardar({ dias })} />
-      </div>
-
-      <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">¿Qué turnos?</h3>
+      <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">¿Qué turnos puedes?</h3>
       <div className="mt-3">
         <Toques opciones={TURNOS} elegidas={perfil.turnos} cambiar={turnos => guardar({ turnos })} />
       </div>

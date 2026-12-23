@@ -6,7 +6,7 @@ import { Button, Card, Progress } from '@/components/ds'
 import { archivoDe, useEntregas } from '@/lib/documentos'
 import { usePerfil } from '@/lib/perfil'
 import { comoVaElIngreso, cuantoFalta, datosIngreso, queFaltaParaEntrar, useIngresos } from '@/lib/ingreso'
-import { documentosExtras } from '@/data/documentos'
+import { documentosObligatorios } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import type { Proceso } from '@/data/procesos'
 
@@ -21,7 +21,7 @@ export function TuPrimerDia({ c }: { c: Proceso }) {
   const perfil = usePerfil()
 
   const puesto = puestos.find(p => p.id === c.puesto)
-  const docs = puesto ? documentosExtras(puesto) : []
+  const docs = puesto ? documentosObligatorios(puesto) : []
   const lista = queFaltaParaEntrar(datosIngreso(ingresos, c.id), {
     listos: docs.filter(d => archivoDe(entregas, c.id, d.id)).length,
     total: docs.length,
