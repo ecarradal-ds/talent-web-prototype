@@ -116,10 +116,10 @@ La primera vez que alguien entra a vacantes, un diálogo le pregunta si puede us
 ubicación (`src/components/proto/PermisoUbicacion.tsx`):
 
 - **Acepta**: cada vacante enseña su distancia y sus minutos, y «Lo más cerca de mí» ordena por
-  ahí. **La distancia es de mentiras** (2026-12-09, se quitó el «Simular distancia» con Real /
-  Cerca / Medio / Lejano): `kmDe` en `src/data/vacantes.ts` la saca del id de la vacante, de
-  1.2 a 18 km, así que no brinca al recargar y la lista se ve variada. Es la misma que se
-  enseña en la lista, en la vacante, en «Otros empleos», y la que llega a RH al postularse.
+  ahí. **La distancia es aproximada** (D-54, 2026-12-22; antes era inventada): `kmDe` en
+  `src/data/vacantes.ts` mide en línea recta del código postal de la persona a la sede
+  (`src/lib/codigoPostal.ts`, centro de la alcaldía o municipio) y, si no lo dio, de su ubicación,
+  que en el prototipo es fija. Es la misma que se enseña en la lista, en la vacante, en «Otros empleos», y la que llega a RH al postularse.
 - **Rechaza**: ve todas las vacantes igual, sin distancias. Nada se esconde por decir que no.
   Debajo del conteo le queda un «Usar mi ubicación» por si cambia de opinión.
 
@@ -388,7 +388,9 @@ dos. Cuando está completo, la invitación se va y queda «Tu perfil está compl
 «Mis datos y documentos · Ver mis datos».
 
 **Mis datos más corto (CH-22).** Arriba solo lo que ayuda a encontrarle chamba: dónde vive, su
-experiencia (voz o CV) y en qué ha trabajado, escolaridad y turnos (los días ya no: los pone la vacante y no descartan a nadie). Lo demás —correo,
+experiencia (voz, CV o «No tengo experiencia») y en qué ha trabajado, escolaridad y el aviso de que los
+turnos rotan, con espacio para una situación particular. Al pie, **«Guardar y finalizar»** dice qué falta y qué
+sigue (`CierrePerfil.tsx`); lo mismo al salir con pendientes. Lo demás —correo,
 selfie, INE, la hoja de la CURP, NSS y la constancia fiscal— va plegado en **«Adelanta tus papeles
 (opcional)»**. Ahí la constancia dice «Valida tu identidad y destaca con RH»: si la valida con el
 SAT, el ingreso ya no se la pide. Al quedar en una vacante, el bloque se abre solo y se llama
@@ -402,7 +404,7 @@ que el título ya dice. Así el perfil es una pantalla corta —quién eres, có
 y tus avisos— y llenar es un trabajo aparte, con su propia pantalla
 (`src/components/proto/MisDatos.tsx`), así que no hay dos versiones del perfil que mantener.
 
-Los turnos y los oficios se eligen **a toques**, sin teclado, porque esto se llena
+Los oficios se eligen **a toques**, sin teclado, porque esto se llena
 en el teléfono y muchas veces de pie. La experiencia vive en **una sola sección**: se graba
 hasta cinco minutos o se sube el CV, con una de las dos basta y por eso cuenta una vez en la
 barra. En cuanto da una de las dos, los botones se van y queda solo lo que
@@ -567,19 +569,22 @@ No es el tablero de verdad —ese vive en People— y **se va cuando esto hable 
 
 «Me interesa» lleva a `/vacantes/[id]/postularme`. **Postularse = nombre + celular + código de
 WhatsApp** (CH-02, prueba del 2026-12-18): con eso queda la solicitud y la cuenta. Lo demás es
-opcional. Va en dos pantallas con barra de avance:
+opcional, salvo lo que pidió RH el 2026-12-22 (D-54): dónde vive, su experiencia y la casilla de
+privacidad. Va en dos pantallas con barra de avance:
 
 1. **Te postulas a**: la vacante, la sede, el sueldo y **el horario**, que dice primero si es
    «Turno nocturno» o «Turno rotativo» (`horarioDicho` en `src/data/catalogos.ts`; «6x1» se dice
-   «6 días y 1 de descanso»). Por eso **ya no se pregunta qué turno quiere**. Debajo, su
+   «6 días y 1 de descanso»). Por eso **ya no se pregunta qué turno quiere**: se avisa que rotan
+   (`TurnosRotativos.tsx`) y puede contar una situación particular. Debajo, su
    **escolaridad** (viene puesta si ya la dio) y **sus años en cada habilidad** que pide la vacante:
    **solo números enteros** (teclado numérico, paso 1, sin punto ni decimales; 0 si aún no tiene).
 2. **Tus datos**: nombre y apellido y celular con WhatsApp (10 dígitos). **Ya no hay estado ni
    ciudad**: cambiaban la vacante sin avisar; se postula a la vacante que abrió y a ninguna otra.
-   **¿Cuánto quieres ganar al mes?**: Desde y Hasta, **siempre al mes** (CH-01), opcional, con
-   «La vacante paga hasta $X al mes» si la vacante enseña su sueldo. Si solo dice «Desde», se manda
-   como rango de una sola cantidad. Luego su experiencia (CV o nota de voz, opcional) y el aviso de
-   privacidad en corto.
+   **¿Dónde vives?**: código postal (o usar su ubicación) y colonia opcional (`DondeVives.tsx`).
+   **¿Cuánto esperas ganar al mes?**: Mínimo aceptable y Máximo deseado, **siempre al mes** (CH-01),
+   opcional y sin mencionar lo que paga la vacante. Luego su **experiencia, que no se deja en blanco**:
+   CV, nota de voz o «No tengo experiencia laboral». Al final, la **casilla** del aviso de privacidad
+   (nunca viene marcada; texto provisional de Legal). Si algo falta, dice qué.
 3. **El código**, de cuatro números, que confirma el celular y crea la cuenta. A quien ya entró
    con ese mismo celular no se le pide: el botón dice «Aplicar con mi perfil».
 

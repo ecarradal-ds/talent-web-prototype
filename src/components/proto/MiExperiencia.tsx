@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { FileText, Mic, Square, Trash2, Upload } from 'lucide-react'
-import { Button, Card } from '@/components/ds'
+import { Button, Card, Checkbox } from '@/components/ds'
 
 export interface Experiencia {
   /** Nombre del archivo que eligió, si subió CV. */
   archivo?: string
   /** Segundos de la nota de voz, si la grabó. */
   segundos?: number
+  /** Marcó que no tiene experiencia laboral. */
+  ninguna?: boolean
 }
 
 export const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -148,24 +150,37 @@ export function SubirArchivo({
  * Dos caminos para contar tu experiencia al postularte: subir el CV o grabar una nota de voz.
  * Con uno basta, así que los dos botones solo están a la vista mientras no haya elegido: en
  * cuanto da uno, se queda lo que dio con su bote de basura, y los botones vuelven si lo borra.
+ * Quien no tiene experiencia lo dice con la casilla: no se deja en blanco (retro de Jimena, 2026-12-22).
  */
-export function MiExperiencia({ valor, cambiar }: { valor: Experiencia; cambiar: (e: Experiencia) => void }) {
+export function MiExperiencia({ valor, cambiar, maximo, etiqueta = 'Grabar una nota de voz' }: {
+  valor: Experiencia; cambiar: (e: Experiencia) => void; maximo?: number; etiqueta?: string
+}) {
   return (
     <div className="flex flex-col gap-2">
-      {!valor.archivo && (
+      {!valor.ninguna && !valor.archivo && (
         <GrabarVoz
           segundos={valor.segundos}
           cambiar={segundos => cambiar({ ...valor, segundos })}
-          etiqueta="Grabar una nota de voz"
+          maximo={maximo}
+          etiqueta={etiqueta}
         />
       )}
-      {!valor.segundos && (
+      {!valor.ninguna && !valor.segundos && (
         <SubirArchivo
           archivo={valor.archivo}
           cambiar={archivo => cambiar({ ...valor, archivo })}
           etiqueta="Subir mi CV"
           nombre="Mi_CV.pdf"
         />
+      )}
+      {!valor.archivo && !valor.segundos && (
+        <div className="mt-2">
+          <Checkbox
+            id="sin-experiencia" size="lg" checked={Boolean(valor.ninguna)}
+            onChange={e => cambiar({ ninguna: e.target.checked || undefined })}
+            label="No tengo experiencia laboral" description="También puedes postularte: márcalo para continuar."
+          />
+        </div>
       )}
     </div>
   )

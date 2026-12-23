@@ -12,7 +12,7 @@ import { useUsuario } from '@/context/UsuarioContext'
 import { formatoTelefono, soloDigitos } from '@/data/usuario'
 import { buscarCuenta } from '@/lib/cuentas'
 import { guardarSolicitud } from '@/lib/solicitudes'
-import { guardarPerfil, usePerfil } from '@/lib/perfil'
+import { dijoExperiencia, guardarPerfil, usePerfil } from '@/lib/perfil'
 import { InvitaPerfil } from '@/components/proto/InvitaPerfil'
 import { useProcesoDeVacante } from '@/lib/misProcesos'
 import { comoEsElProceso } from '@/data/procesos'
@@ -23,6 +23,9 @@ import { usePuente } from '@/lib/puente'
 import { kmDe, minutosDe, vacantes } from '@/data/vacantes'
 import { useUbicacion } from '@/context/UbicacionContext'
 import { habilidadesDe, textoAnios } from '@/lib/habilidades'
+import { cpValido, puntoDeCp } from '@/lib/codigoPostal'
+import { AvisoTurnos, SituacionParticular } from '@/components/proto/TurnosRotativos'
+import { DondeVives } from '@/components/proto/DondeVives'
 
 /**
  * El WhatsApp es la llave de la cuenta: con el celular y un código de cuatro números se crea y
@@ -30,6 +33,8 @@ import { habilidadesDe, textoAnios } from '@/lib/habilidades'
  * La escolaridad y los años por habilidad se quedan, opcionales; los turnos ya no se preguntan (la
  * vacante dice su horario) ni se elige estado y ciudad (cambiaban la vacante sin avisar). El correo no
  * se pide aquí: es opcional en su perfil y obligatorio en su ingreso (M-13).
+ * Retro de RH (2026-12-22): sí se piden dónde vive (código postal o su ubicación), su experiencia (CV, voz o decir que
+ * no tiene) y la casilla del aviso de privacidad. El sueldo de la vacante no se menciona al preguntar cuánto espera.
  */
 const LARGO_CODIGO = 4
 
@@ -48,7 +53,7 @@ export default function PostularmePage() {
   const id = useIdDeRuta()
   const router = useRouter()
   const { sesion, entrar } = useUsuario()
-  const { ubicacion } = useUbicacion()
+  const { ubicacion, permiso } = useUbicacion()
   const v = vacantes.find(x => x.puesto.id === id)
 
   const [paso, setPaso] = useState<Paso>('datos')
@@ -75,7 +80,13 @@ export default function PostularmePage() {
   // Su correo, si ya lo validó antes: se le enseña y no se le vuelve a pedir.
   const correoValidado = perfil.correoValidado ? perfil.correo : undefined
   const escolaridad = escolaridadEscrita ?? perfil.escolaridad ?? ''
-  const experiencia = experienciaEscrita ?? { segundos: perfil.notaVoz, archivo: perfil.cv }
+  const experiencia = experienciaEscrita ?? { segundos: perfil.notaVoz, archivo: perfil.cv, ninguna: perfil.sinExperiencia }
+  const [lugarEscrito, setLugar] = useState<{ cp?: string; colonia?: string }>({})
+  const cp = lugarEscrito.cp ?? perfil.cp ?? ''
+  const colonia = lugarEscrito.colonia ?? perfil.colonia ?? ''
+  const [situacionEscrita, setSituacion] = useState<string | null>(null)
+  const situacion = situacionEscrita ?? perfil.situacion ?? ''
+  const [aviso, setAviso] = useState(false)
 
   if (!v) {
     return (
@@ -104,14 +115,24 @@ export default function PostularmePage() {
   const nDesde = Number(soloDigitos(desde)) || undefined
   const nHasta = Number(soloDigitos(hasta)) || undefined
   const errorRango = nDesde && nHasta && nHasta < nDesde
-    ? 'El «hasta» tiene que ser mayor que el «desde».'
+    ? 'El máximo tiene que ser mayor que el mínimo.'
     : undefined
 
-  const listoParaSeguir = nombre.trim().split(/\s+/).length >= 2
-    && digitos.length === 10
-    && !errorRango
+  const contoExperiencia = Boolean(experiencia.segundos || experiencia.archivo || experiencia.ninguna)
+  // Lo que falta se dice por su nombre: un botón apagado sin explicación deja a la persona atorada.
+  const falta = [
+    nombre.trim().split(/\s+/).length < 2 && 'tu nombre y apellido',
+    digitos.length !== 10 && 'tu celular',
+    (cp ? !cpValido(cp) : permiso !== 'si') && 'tu código postal',
+    errorRango && 'revisar el sueldo que esperas',
+    !contoExperiencia && 'tu experiencia (o marcar que no tienes)',
+    !aviso && 'aceptar el aviso de privacidad',
+  ].filter((x): x is string => Boolean(x))
+  const listoParaSeguir = falta.length === 0
 
   const guardar = (esEmpleado = false) => {
+    // Desde donde vive; si no dio su código postal, desde la ubicación que dejó usar.
+    const desde = puntoDeCp(cp) ?? (cp ? undefined : ubicacion)
     // Su experiencia es suya, no de esta vacante: se queda en el perfil para la siguiente.
     if (!perfil.telefono || perfil.telefono === digitos) {
       guardarPerfil({
@@ -119,6 +140,10 @@ export default function PostularmePage() {
         escolaridad: escolaridad || undefined,
         notaVoz: experiencia.segundos,
         cv: experiencia.archivo,
+        sinExperiencia: experiencia.ninguna,
+        cp: cp || undefined,
+        colonia: colonia.trim() || undefined,
+        situacion: situacion.trim() || undefined,
       })
     }
     guardarSolicitud({
@@ -129,8 +154,9 @@ export default function PostularmePage() {
       // Siempre al mes (CH-01). Si solo dijo «desde», el rango es esa cantidad.
       sueldoDesde: nDesde,
       sueldoHasta: nDesde ? (nHasta ?? nDesde) : undefined,
-      distanciaKm: ubicacion ? Math.round(kmDe(elegida.puesto.id)) : undefined,
-      distanciaMin: ubicacion ? minutosDe(elegida.puesto.id) : undefined,
+      distanciaKm: desde ? Math.round(kmDe(elegida.puesto.id, desde)) : undefined,
+      distanciaMin: desde ? minutosDe(elegida.puesto.id, desde) : undefined,
+      avisoAceptado: new Date().toISOString(),
       escolaridad: escolaridad || undefined,
       habilidades: pedidas.filter(h => tiempos[h.nombre]?.trim()).map(h => ({ nombre: h.nombre, anios: Math.trunc(Number(tiempos[h.nombre])) })),
       esEmpleado,
@@ -225,7 +251,7 @@ export default function PostularmePage() {
                   {i + 1}
                 </span>
                 {i === 0
-                  ? `Llamada con RH al ${formatoTelefono(digitos)}, en menos de 48 horas`
+                  ? `Atracción de Talento te contactará al ${formatoTelefono(digitos)}, en menos de 48 horas`
                   : p}
               </li>
             ))}
@@ -306,14 +332,14 @@ export default function PostularmePage() {
   const sueldoDeseado = (
     <>
       <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-        ¿Cuánto quieres ganar al mes?
+        ¿Cuánto esperas ganar al mes?
       </h2>
       <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-        Opcional.{elegida.sueldoVisible ? ` La vacante paga ${sueldoDicho(elegida).toLowerCase()}.` : ''} Nos ayuda a no ofrecerte algo que no te sirve.
+        Señala cuánto esperarías ganar, de lo mínimo aceptable a lo máximo deseado. Es opcional.
       </p>
       <div className="mt-3 flex items-start gap-3">
         <Input
-          label="Desde"
+          label="Mínimo aceptable"
           placeholder="9,000"
           inputMode="numeric"
           value={desde}
@@ -322,7 +348,7 @@ export default function PostularmePage() {
           fullWidth
         />
         <Input
-          label="Hasta"
+          label="Máximo deseado"
           placeholder="11,000"
           inputMode="numeric"
           value={hasta}
@@ -331,6 +357,29 @@ export default function PostularmePage() {
           size="lg"
           fullWidth
         />
+      </div>
+    </>
+  )
+
+  const dondeVive = (
+    <>
+      <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">¿Dónde vives?</h2>
+      <p className="mt-1 mb-3 text-base text-slate-500 dark:text-slate-400">Para saber qué tan lejos te queda la sede.</p>
+      <DondeVives cp={cp} colonia={colonia} cambiar={c => setLugar(prev => ({ ...prev, ...c }))} />
+    </>
+  )
+
+  // Su experiencia no se deja en blanco: CV, nota de voz o decir que no tiene.
+  const suExperiencia = (
+    <>
+      <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tu experiencia</h2>
+      <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
+        {experiencia.segundos || experiencia.archivo
+          ? 'Esto es lo que ya nos diste. Déjalo así, o bórralo y pon otro.'
+          : 'Sube tu CV o cuéntanos con una nota de voz. Si no cuentas con experiencia laboral, márcalo y continúa.'}
+      </p>
+      <div className="mt-3">
+        <MiExperiencia valor={experiencia} cambiar={setExperiencia} />
       </div>
     </>
   )
@@ -362,12 +411,15 @@ export default function PostularmePage() {
             <Wallet className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
             {sueldoDicho(elegida)}
           </p>
-          {/* El horario dice si es de noche o rota: por eso ya no se le pregunta qué turno quiere. */}
           <p className="flex items-center gap-2 text-base text-slate-700 dark:text-slate-200">
             <Clock className="w-5 h-5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
             {elegida.horario}
           </p>
         </Card>
+
+        {/* Los turnos rotan: se avisa y, si tiene una situación particular, la cuenta. No se le pide elegir. */}
+        {v.puesto.vertical !== 'corporativo' && <AvisoTurnos className="mt-4" />}
+        <div className="mt-4"><SituacionParticular valor={situacion} cambiar={setSituacion} /></div>
 
         <Dropdown
           className="mt-4"
@@ -447,12 +499,13 @@ export default function PostularmePage() {
               </Button>
             </Card>
 
+            {/* Con cuenta solo se le pide lo que todavía no nos ha dicho. */}
+            {!perfil.cp && permiso !== 'si' && <><Separator className="my-6" />{dondeVive}</>}
+
             <Separator className="my-6" />
             {sueldoDeseado}
 
-            <div className="mt-6">
-              <AvisoPrivacidad />
-            </div>
+            {!dijoExperiencia(perfil) && <><Separator className="my-6" />{suExperiencia}</>}
           </>
         ) : (
         <>
@@ -486,24 +539,22 @@ export default function PostularmePage() {
         </div>
 
         <Separator className="my-6" />
+        {dondeVive}
+
+        <Separator className="my-6" />
         {sueldoDeseado}
 
         <Separator className="my-6" />
-
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tu experiencia</h2>
-        <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-          {experiencia.segundos || experiencia.archivo
-            ? 'Esto es lo que ya nos diste. Déjalo así, o bórralo y pon otro.'
-            : 'Si no tienes CV no importa: cuéntanos con una nota de voz. Puedes dejarlo en blanco.'}
-        </p>
-        <div className="mt-3">
-          <MiExperiencia valor={experiencia} cambiar={setExperiencia} />
-        </div>
-
-        <div className="mt-6">
-          <AvisoPrivacidad />
-        </div>
+        {suExperiencia}
         </>
+        )}
+
+        <Separator className="my-6" />
+        <AvisoPrivacidad aceptado={aviso} cambiar={setAviso} />
+        {falta.length > 0 && (
+          <p aria-live="polite" className="mt-4 text-base text-slate-500 dark:text-slate-400">
+            Para continuar falta: {falta.join(', ')}.
+          </p>
         )}
           </>
         )}

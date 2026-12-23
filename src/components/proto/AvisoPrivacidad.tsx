@@ -1,27 +1,29 @@
 'use client'
 
 import { useState } from 'react'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ds'
+import { Checkbox, Dialog, DialogContent, DialogTitle } from '@/components/ds'
 
 /**
- * El aviso de privacidad, en corto y en la pantalla donde se dan los datos. No es una
- * palomita que haya que marcar: al continuar se acepta, y aquí se dice qué se acepta.
+ * El aviso de privacidad, en corto y en la pantalla donde se dan los datos. Se acepta con una casilla que la
+ * persona marca (consentimiento expreso, retro de Héctor 2026-12-16): nunca viene marcada. El texto lo define Legal.
  */
-export function AvisoPrivacidad() {
+export function AvisoPrivacidad({ aceptado, cambiar }: { aceptado: boolean; cambiar: (v: boolean) => void }) {
   const [abierto, setAbierto] = useState(false)
 
   return (
     <>
-      <p className="text-sm text-slate-500 dark:text-slate-400">
-        Al continuar aceptas nuestro{' '}
-        <button
-          type="button"
-          onClick={() => setAbierto(true)}
-          className="cursor-pointer text-blue-600 underline hover:no-underline dark:text-blue-400"
-        >
-          aviso de privacidad
-        </button>.
-      </p>
+      <Checkbox
+        id="acepto-aviso" size="lg" checked={aceptado} onChange={e => cambiar(e.target.checked)}
+        label="Leí y acepto el aviso de privacidad"
+        description="Autorizo a Daystore a usar mis datos para este proceso."
+      />
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        className="mt-1 ml-9 min-h-11 cursor-pointer text-base text-blue-600 underline hover:no-underline dark:text-blue-400"
+      >
+        Leer el aviso de privacidad
+      </button>
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent size="sm">

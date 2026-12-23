@@ -2,14 +2,21 @@
 
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { ubicacionConcedida } from '@/data/usuario'
+import { puntoDeCp } from '@/lib/codigoPostal'
+import { usePerfil } from '@/lib/perfil'
 
 /** Qué contestó la persona cuando le pedimos su ubicación. */
 export type Permiso = 'sin-preguntar' | 'si' | 'no'
 
 interface UbicacionContextValue {
   permiso: Permiso
-  /** Dónde está, si lo dejó saber. Sin permiso no hay ubicación y no se muestran distancias. */
+  /**
+   * Desde dónde se miden las distancias: su código postal, si lo dio (es donde vive); si no, la ubicación que
+   * dejó usar. Sin ninguno no hay distancias.
+   */
   ubicacion: typeof ubicacionConcedida | undefined
+  /** Se mide desde su código postal, no desde la ubicación del teléfono. */
+  porCp: boolean
   aceptar: () => void
   rechazar: () => void
   /** Vuelve a dejar la pregunta sin contestar, para que salga otra vez el diálogo. */
@@ -45,12 +52,15 @@ export function UbicacionProvider({ children }: { children: React.ReactNode }) {
   const permiso = useSyncExternalStore(suscribir, leer, () => 'sin-preguntar' as Permiso)
   // En el servidor y durante la hidratación da false; ya en el cliente, true.
   const listo = useSyncExternalStore(suscribir, () => true, () => false)
+  const { cp } = usePerfil()
+  const punto = puntoDeCp(cp)
 
   return (
     <UbicacionContext.Provider
       value={{
         permiso,
-        ubicacion: permiso === 'si' ? ubicacionConcedida : undefined,
+        ubicacion: punto ? { ...punto, nombre: `C.P. ${cp}` } : permiso === 'si' ? ubicacionConcedida : undefined,
+        porCp: Boolean(punto),
         aceptar: () => guardar('si'),
         rechazar: () => guardar('no'),
         preguntar: () => guardar('sin-preguntar'),

@@ -1,10 +1,13 @@
 'use client'
 
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, ChevronRight, FileText, IdCard, LogOut, Phone, Shield } from 'lucide-react'
 import { Avatar, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { AccionesPendientes } from '@/components/proto/AccionesPendientes'
+import { CierrePerfil, FaltaEnPerfil } from '@/components/proto/CierrePerfil'
 import { InvitaPerfil, useQueTanCompleto } from '@/components/proto/InvitaPerfil'
 import { SoloConCuenta } from '@/components/proto/SoloConCuenta'
 import { useUsuario } from '@/context/UsuarioContext'
@@ -34,7 +37,9 @@ export default function MiPerfilPage() {
   const trabajo = useMiTrabajo()
   const baja = sesion && !trabajo ? bajaDe(sesion.nombre) : undefined
 
-  const { listos, total } = useQueTanCompleto()
+  const { listos, total, faltan } = useQueTanCompleto()
+  const router = useRouter()
+  const [saliendo, setSaliendo] = useState(false)
   // Lo que llenó vive en su propia pantalla, llena o no: el perfil es para ver cómo va y
   // entrar a lo que falta, no un formulario de dos pantallas de largo cada vez que abre.
   const completo = listos === total
@@ -94,7 +99,13 @@ export default function MiPerfilPage() {
             Nada es obligatorio, pero RH ve primero los perfiles completos. A quien ya trabaja aquí no se le ofrece
             «conseguir chamba más rápido»: entra a sus datos por la tarjeta de abajo.
           */}
-          {!completo && !trabajo && <InvitaPerfil conAvance className="mt-4" />}
+          {!completo && !trabajo && (
+            <>
+              <InvitaPerfil conAvance className="mt-4" />
+              <p className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">Te {faltan.length === 1 ? 'falta' : 'faltan'}:</p>
+              <FaltaEnPerfil faltan={faltan} />
+            </>
+          )}
 
           {completo && !trabajo && (
             <p className="mt-4 flex items-center gap-2 text-base text-emerald-700 dark:text-emerald-300">
@@ -120,7 +131,7 @@ export default function MiPerfilPage() {
                 </span>
               </span>
               <span className="hidden text-base text-slate-500 lg:[.vista-web_&]:block dark:text-slate-400">
-                Dónde vives, tu experiencia, los turnos que puedes, y tus papeles.
+                Dónde vives, tu experiencia, tu disponibilidad y tus papeles.
                 Cámbialo cuando quieras.
               </span>
               <span className="flex items-center gap-1 text-base font-medium text-blue-600 dark:text-blue-400">
@@ -148,9 +159,13 @@ export default function MiPerfilPage() {
             </span>
           </Card>
 
-          <Button variant="secondary" size="lg" fullWidth className="mt-6" leftIcon={<LogOut aria-hidden="true" />} onClick={salir}>
+          <Button variant="secondary" size="lg" fullWidth className="mt-6" leftIcon={<LogOut aria-hidden="true" />} onClick={() => (completo || trabajo ? salir() : setSaliendo(true))}>
             Salir
           </Button>
+          <CierrePerfil
+            abierto={saliendo} cerrar={() => setSaliendo(false)} completar={() => router.push('/mi-perfil/datos')}
+            continuar={salir} textoContinuar="Salir"
+          />
 
           <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
             Prototipo · datos de ejemplo

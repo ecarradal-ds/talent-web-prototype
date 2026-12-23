@@ -105,7 +105,7 @@ function Vacantes() {
   const versionPuente = usePuente()
   // Lo que escribió en la barra de arriba llega por la URL; de ahí en adelante es de aquí.
   const parametros = useSearchParams()
-  const { ubicacion, permiso, preguntar, rechazar } = useUbicacion()
+  const { ubicacion, porCp, permiso, preguntar, rechazar } = useUbicacion()
   const { sesion } = useUsuario()
   const postulado = useProcesosPorVacante(sesion)
   const [busqueda, setBusqueda] = useState(parametros.get('buscar') ?? '')
@@ -120,7 +120,7 @@ function Vacantes() {
 
   // Las sucursales de cerca, de la más cerca a la más lejos: así se ofrecen en el filtro.
   const sucursales = useMemo(
-    () => (ubicacion ? porSucursal(alAlcance).map(g => g.sede.municipio) : []),
+    () => (ubicacion ? porSucursal(alAlcance, ubicacion).map(g => g.sede.municipio) : []),
     [alAlcance, ubicacion],
   )
   const zonas = ubicacion ? sucursales : [...new Set(vacantesDe(versionPuente).map(v => v.sede.municipio))].sort()
@@ -137,9 +137,9 @@ function Vacantes() {
       .filter(v => lugar === 'todos' || v.sede.municipio === lugar)
       .map(v => ({
         v,
-        // La distancia solo se enseña si nos dejó saber dónde está (en el prototipo, sale del id).
-        min: ubicacion ? minutosDe(v.puesto.id) : undefined,
-        km: ubicacion ? kmDe(v.puesto.id) : undefined,
+        // La distancia solo se enseña si nos dejó saber dónde está.
+        min: ubicacion ? minutosDe(v.puesto.id, ubicacion) : undefined,
+        km: ubicacion ? kmDe(v.puesto.id, ubicacion) : undefined,
       }))
 
     return [...encontradas].sort((a, b) => {
@@ -158,7 +158,7 @@ function Vacantes() {
    */
   const grupos = useMemo(() => {
     if (!ubicacion || orden !== 'cerca') return null
-    return porSucursal(lista.map(x => x.v))
+    return porSucursal(lista.map(x => x.v), ubicacion)
   }, [lista, ubicacion, orden])
 
   // Agrupado por sucursal no se pagina: partir una sucursal a la mitad confunde más de lo que ayuda.
@@ -255,7 +255,13 @@ function Vacantes() {
               Ver todas las zonas
             </button>
           )}
-          {ubicacion && (
+          {porCp && (
+            <Link href="/mi-perfil/datos" className="flex cursor-pointer items-center gap-1 text-blue-600 hover:underline dark:text-blue-400">
+              <LocateFixed className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Desde tu {ubicacion?.nombre} · Cambiar
+            </Link>
+          )}
+          {ubicacion && !porCp && (
             <button
               type="button"
               onClick={rechazar}
@@ -283,7 +289,7 @@ function Vacantes() {
           </p>
         ) : (
           <>
-            {grupos ? (
+            {grupos && ubicacion ? (
               // Por sucursal, de la más cerca a la más lejos, con todas sus vacantes juntas.
               <div className="mt-3 flex flex-col gap-6">
                 {grupos.map(g => (
@@ -299,7 +305,7 @@ function Vacantes() {
                     </h2>
                     <div className="mt-2 flex flex-col gap-3">
                       {g.vacantes.map(v => (
-                        <TarjetaVacante key={v.puesto.id} v={v} minutos={minutosDe(v.puesto.id)} km={kmDe(v.puesto.id)} aqui={postulado.get(v.puesto.id)} />
+                        <TarjetaVacante key={v.puesto.id} v={v} minutos={minutosDe(v.puesto.id, ubicacion)} km={kmDe(v.puesto.id, ubicacion)} aqui={postulado.get(v.puesto.id)} />
                       ))}
                     </div>
                   </section>

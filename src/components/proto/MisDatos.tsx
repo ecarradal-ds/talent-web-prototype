@@ -1,19 +1,20 @@
 'use client'
 
 import { useState } from 'react'
-import { LocateFixed, Mail } from 'lucide-react'
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Badge, Button, Dropdown, Input, Separator } from '@/components/ds'
+import { Mail } from 'lucide-react'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Badge, Button, Dropdown, Separator } from '@/components/ds'
 import { escolaridades } from '@/data/catalogos'
 import { guardarCorreo, VerificarCorreo } from '@/components/proto/VerificarCorreo'
 import { SubirDocumento } from '@/components/proto/SubirDocumento'
 import { TuSelfie } from '@/components/proto/TuSelfie'
 import { ConstanciaSat } from '@/components/proto/ConstanciaSat'
-import { GrabarVoz, SubirArchivo } from '@/components/proto/MiExperiencia'
+import { MiExperiencia } from '@/components/proto/MiExperiencia'
+import { DondeVives } from '@/components/proto/DondeVives'
+import { AvisoTurnos, SituacionParticular } from '@/components/proto/TurnosRotativos'
 import { useUsuario } from '@/context/UsuarioContext'
-import { useUbicacion } from '@/context/UbicacionContext'
 import {
   alternar, DOCUMENTOS_BASE, guardarPerfil, MAX_VOZ_SEGUNDOS, OFICIOS,
-  TURNOS, usePerfil,
+  usePerfil,
 } from '@/lib/perfil'
 import { entregaDe, PERFIL, ponerDocumento, useEntregas } from '@/lib/documentos'
 import { useMisProcesos } from '@/lib/misProcesos'
@@ -57,7 +58,6 @@ export function Toques({
  */
 export function MisDatos() {
   const { sesion } = useUsuario()
-  const { ubicacion, permiso, preguntar } = useUbicacion()
   const perfil = usePerfil()
   const entregas = useEntregas()
   const procesos = useMisProcesos(sesion)
@@ -78,7 +78,7 @@ export function MisDatos() {
   const [cambiandoCorreo, setCambiandoCorreo] = useState(false)
   const validado = Boolean(perfil.correo && perfil.correoValidado)
 
-  // CH-22: arriba solo lo que ayuda a encontrarle chamba (dónde vive, su experiencia, escolaridad y turnos).
+  // CH-22: arriba solo lo que ayuda a encontrarle chamba (dónde vive, su experiencia, escolaridad y disponibilidad).
   // Lo demás —correo, selfie y documentos— va plegado en «Adelanta tus papeles». Se abre solo cuando ya
   // quedó en una vacante, porque ahí sí se los pedimos; antes, la persona decide si lo abre.
   const [papelesAbiertos, setPapelesAbiertos] = useState<boolean | null>(null)
@@ -90,31 +90,8 @@ export function MisDatos() {
       <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
         Con eso te ofrecemos lo que te queda cerca.
       </p>
-      <div className="mt-3 flex flex-col gap-2">
-        <Input
-          placeholder="Tu colonia o una referencia"
-          aria-label="Tu colonia"
-          value={perfil.colonia ?? ''}
-          onChange={e => guardar({ colonia: e.target.value })}
-          size="lg"
-          fullWidth
-        />
-        {ubicacion ? (
-          <p className="flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400">
-            <LocateFixed className="w-4 h-4 shrink-0" aria-hidden="true" />
-            Ya nos dejaste usar tu ubicación: {ubicacion.nombre}
-          </p>
-        ) : permiso === 'no' && (
-          <Button
-            variant="outline"
-            size="lg"
-            fullWidth
-            leftIcon={<LocateFixed aria-hidden="true" />}
-            onClick={preguntar}
-          >
-            Usar mi ubicación
-          </Button>
-        )}
+      <div className="mt-3">
+        <DondeVives cp={perfil.cp ?? ''} colonia={perfil.colonia ?? ''} cambiar={guardar} />
       </div>
 
       {/* Una sola sección: con la nota de voz o con el CV basta, y las dos se cambian. */}
@@ -124,34 +101,27 @@ export function MisDatos() {
       <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
         {perfil.notaVoz || perfil.cv
           ? 'Esto es lo que nos contaste. Si quieres cambiarlo, bórralo y pon otro.'
-          : 'Grábala en vez de escribirla, hasta cinco minutos. Si tienes CV, también sirve; con una de las dos basta.'}
+          : 'Grábala en vez de escribirla, hasta cinco minutos, o sube tu CV. Si no cuentas con experiencia laboral, márcalo y continúa.'}
       </p>
       {/* Con una basta: en cuanto da una, la otra se guarda hasta que borre lo que dio. */}
-      <div className="mt-3 flex flex-col gap-2">
-        {!perfil.cv && (
-          <GrabarVoz
-            segundos={perfil.notaVoz}
-            cambiar={notaVoz => guardar({ notaVoz })}
-            maximo={MAX_VOZ_SEGUNDOS}
-            etiqueta="Grabar mi experiencia"
-          />
-        )}
-        {!perfil.notaVoz && (
-          <SubirArchivo
-            archivo={perfil.cv}
-            cambiar={cv => guardar({ cv })}
-            etiqueta="Subir mi CV"
-            nombre="Mi_CV.pdf"
-          />
-        )}
+      <div className="mt-3">
+        <MiExperiencia
+          valor={{ segundos: perfil.notaVoz, archivo: perfil.cv, ninguna: perfil.sinExperiencia }}
+          cambiar={e => guardar({ notaVoz: e.segundos, cv: e.archivo, sinExperiencia: e.ninguna })}
+          maximo={MAX_VOZ_SEGUNDOS} etiqueta="Grabar mi experiencia"
+        />
       </div>
 
+      {!perfil.sinExperiencia && (
+        <>
       <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">
         ¿En qué has trabajado?
       </h3>
       <div className="mt-3">
         <Toques opciones={OFICIOS} elegidas={perfil.oficios} cambiar={oficios => guardar({ oficios })} />
       </div>
+        </>
+      )}
 
       <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">Tu escolaridad</h3>
       <div className="mt-3">
@@ -165,9 +135,10 @@ export function MisDatos() {
         />
       </div>
 
-      <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">¿Qué turnos puedes?</h3>
+      <h3 className="mt-6 text-lg font-semibold text-slate-900 dark:text-slate-100">Tu disponibilidad</h3>
+      <AvisoTurnos className="mt-3" />
       <div className="mt-3">
-        <Toques opciones={TURNOS} elegidas={perfil.turnos} cambiar={turnos => guardar({ turnos })} />
+        <SituacionParticular valor={perfil.situacion ?? ''} cambiar={situacion => guardar({ situacion })} />
       </div>
 
       {/* Los papeles viven aquí, plegados y opcionales, hasta el día que haga falta el ingreso. */}

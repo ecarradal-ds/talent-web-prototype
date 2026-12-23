@@ -28,7 +28,7 @@ export function VacantesParecidas({
   const delMismoTipo = tipo ? candidatas.filter(v => tipoDe(v) === tipo) : []
   const mismoTipo = delMismoTipo.length > 0
   const lista = (mismoTipo ? delMismoTipo : candidatas)
-    .map(v => ({ v, km: ubicacion ? kmDe(v.puesto.id) : undefined }))
+    .map(v => ({ v, km: ubicacion ? kmDe(v.puesto.id, ubicacion) : undefined }))
     .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
     .slice(0, cuantas)
 

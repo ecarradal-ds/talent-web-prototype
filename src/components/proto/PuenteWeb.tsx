@@ -6,12 +6,19 @@ import { datosIngreso } from '@/lib/ingreso'
 import { documentosDeIngreso, documentosDelPuesto, esOpcional } from '@/data/documentos'
 import { puestos } from '@/data/personas'
 import { accionesHechas } from '@/lib/acciones'
+import { DOCUMENTOS_BASE, perfilDe as perfilDeTelefono, queTanCompleto } from '@/lib/perfil'
 
 const CADA_MS = 2000
 const leer = <T,>(k: string, v: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return v } }
 
 /** La hora de una respuesta a oferta sin hora guardada: se fija una vez para que el resumen no cambie a cada vuelta. */
 const msDe = new Map<string, number>()
+
+/** Qué tanto llenó su perfil (0-100): lo mismo que ella ve en «Mi perfil». */
+const avanceDe = (telefono: string, archivos: Record<string, string>) => {
+  const q = queTanCompleto(perfilDeTelefono(telefono), DOCUMENTOS_BASE.filter(d => archivos[d]).length)
+  return Math.round((q.listos / q.total) * 100)
+}
 
 /** Lo que la persona hizo en Chamba y que RH tiene que ver en People. */
 function armar() {
@@ -29,7 +36,7 @@ function armar() {
   const perfilDe = (id: string) => entregas[`perfil:${solicitudes.find(s => s.id === id)?.telefono ?? ''}`]?.archivos ?? {}
   const envios: Record<string, Record<string, number>> = {}
   const archivos: Record<string, Record<string, string>> = {}
-  const perfiles = leer<Record<string, { curp?: string; rfc?: string; satVerificado?: string; selfie?: { foto: string; tomada: string }; colonia?: string; correo?: string; correoValidado?: boolean; turnos?: string[]; oficios?: string[]; escolaridad?: string }>>('chamba-perfiles', {})
+  const perfiles = leer<Record<string, { curp?: string; rfc?: string; satVerificado?: string; selfie?: { foto: string; tomada: string }; colonia?: string; cp?: string; cv?: string; notaVoz?: number; sinExperiencia?: boolean; situacion?: string; correo?: string; correoValidado?: boolean; turnos?: string[]; oficios?: string[]; escolaridad?: string }>>('chamba-perfiles', {})
   for (const [id, e] of Object.entries(entregas)) {
     if (!e.enviado || id === 'perfil' || id.startsWith('perfil:')) continue
     const ms = e.enviadoMs ?? (Date.parse(e.enviado) || 1)
@@ -88,7 +95,11 @@ function armar() {
     // Dónde vive (su colonia, si la puso en su perfil): RH lo ve en «Vive en» (M-15). Y su correo, ya verificado en el ingreso.
     const conColonia = { ...s, ...(p?.colonia?.trim() ? { colonia: p.colonia.trim() } : {}), ...(!s.correo && p?.correo && p.correoValidado ? { correo: p.correo } : {}),
       // Lo que contó en su perfil: RH lo ve junto a las preguntas de la llamada, para no volver a preguntárselo.
-      ...(p?.turnos?.length ? { turnos: p.turnos } : {}), ...(p?.oficios?.length ? { oficios: p.oficios } : {}),
+      ...(p?.cp ? { cp: p.cp } : {}), ...(p?.situacion?.trim() ? { situacion: p.situacion.trim() } : {}),
+      // Cómo contó su experiencia: RH ve lo que sí dio, no una lectura de un CV que no mandó.
+      ...(p?.cv ? { cv: p.cv } : {}), ...(p?.notaVoz ? { notaVoz: p.notaVoz } : {}), ...(p?.sinExperiencia ? { sinExperiencia: true } : {}),
+      ...(p ? { perfil: avanceDe(s.telefono ?? '', perfilDe(s.id)) } : {}),
+      ...(p?.oficios?.length ? { oficios: p.oficios } : {}),
       ...(!s.escolaridad && p?.escolaridad ? { escolaridad: p.escolaridad } : {}) }
     return p?.curp || p?.rfc || p?.satVerificado ? { ...conColonia, identidad: { curp: p.curp, rfc: p.rfc, sat: p.satVerificado } } : conColonia
   })

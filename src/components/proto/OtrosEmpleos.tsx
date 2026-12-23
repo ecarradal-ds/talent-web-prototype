@@ -21,8 +21,8 @@ export function OtrosEmpleos({ actual, cuantas = 6 }: { actual: string; cuantas?
     .filter(v => v.puesto.id !== actual)
     .map(v => ({
       v,
-      km: ubicacion ? kmDe(v.puesto.id) : undefined,
-      min: ubicacion ? minutosDe(v.puesto.id) : undefined,
+      km: ubicacion ? kmDe(v.puesto.id, ubicacion) : undefined,
+      min: ubicacion ? minutosDe(v.puesto.id, ubicacion) : undefined,
     }))
     .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
     .slice(0, cuantas)

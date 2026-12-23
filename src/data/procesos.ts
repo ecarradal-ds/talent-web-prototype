@@ -199,12 +199,14 @@ export function firmaDe(c: Proceso): Firma | null {
 /** Cuándo entra a trabajar, para cuando ya quedó contratado. */
 export const ingresoDe = (c: Proceso, inicioWeb?: string) => inicioWeb ?? suma(c.fecha, diasPorEtapa['contratado'])
 
-/**
- * Cómo es el proceso, para quien todavía no se postula: los pasos que vienen después de
- * mandar su solicitud, dichos igual que en Mis procesos para que nada le suene nuevo.
- */
-export const comoEsElProceso = (): string[] =>
-  pasosChamba.filter(p => p.id !== 'nuevo').map(p => queFalta[p.id])
+/** ¿Cómo es el proceso?, para quien todavía no se postula: los pasos como los dictó RH (Jimena, 2026-12-22). */
+export const comoEsElProceso = (): string[] => [
+  'Atracción de Talento te contactará',
+  'Deberás seguir los pasos para verificar tu identidad',
+  'Proceso de entrevistas',
+  'Oferta o retroalimentación',
+  'Onboarding: tu ingreso y tu primer día',
+]
 
 /** La hora a la que se cita cada cosa. Lo que no se cita, no lleva hora. */
 const horaDe: Partial<Record<Paso, string>> = {

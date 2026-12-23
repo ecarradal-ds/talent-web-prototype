@@ -7,6 +7,7 @@ import { Alert, Badge, Button, Card, Separator } from '@/components/ds'
 import { Encabezado } from '@/components/proto/Encabezado'
 import { TituloPantalla } from '@/components/proto/TituloPantalla'
 import { Escuchar } from '@/components/proto/Escuchar'
+import { AvisoTurnos } from '@/components/proto/TurnosRotativos'
 import { OtrosEmpleos } from '@/components/proto/OtrosEmpleos'
 import { useUbicacion } from '@/context/UbicacionContext'
 import { useUsuario } from '@/context/UsuarioContext'
@@ -51,8 +52,8 @@ export default function VacantePage() {
   }
 
   // Igual que en la lista: la distancia solo si nos dejó saber dónde está.
-  const minutos = ubicacion ? minutosDe(v.puesto.id) : undefined
-  const km = ubicacion ? Math.round(kmDe(v.puesto.id)) : undefined
+  const minutos = ubicacion ? minutosDe(v.puesto.id, ubicacion) : undefined
+  const km = ubicacion ? Math.round(kmDe(v.puesto.id, ubicacion)) : undefined
   // Experiencia y habilidades que pide RH, con los años mínimos si los puso.
   const pedidas = habilidadesDe(v.puesto)
   // Sin años mínimos: no es requisito, solo suma. Se dice «deseable» para que no se vea vacío.
@@ -75,6 +76,7 @@ export default function VacantePage() {
     `${v.puesto.nombre} en ${v.sede.municipio}, ${v.sede.estado}.`,
     sueldoDicho(v) + '.',
     `Horario: ${v.horario}.`,
+    v.puesto.vertical !== 'corporativo' ? 'Los turnos son rotativos, con un día de descanso a la semana.' : '',
     descripcion.resumen,
     descripcion.funciones.length ? `Qué vas a hacer: ${descripcion.funciones.join('. ')}.` : '',
     req.escolaridad ? `Escolaridad mínima: ${req.escolaridad}.` : '',
@@ -183,6 +185,9 @@ export default function VacantePage() {
           {resumen}
         </Card>
 
+        {/* En la operación los turnos rotan; en el corporativo el horario es fijo. */}
+        {v.puesto.vertical !== 'corporativo' && <AvisoTurnos className="mt-4" />}
+
         {/* Escuchar va junto al título, que es justo lo que va a leer. */}
         <h3 className={`mt-6 flex items-center gap-1 ${titulo}`}>
           Descripción del empleo
@@ -264,7 +269,7 @@ export default function VacantePage() {
           ))}
         </ul>
 
-        <h3 className={`mt-6 ${titulo}`}>Cómo es el proceso</h3>
+        <h3 className={`mt-6 ${titulo}`}>¿Cómo es el proceso?</h3>
         <ol className="mt-2 flex flex-col gap-2">
           {proceso.map((paso, i) => (
             <li key={paso} className="flex items-start gap-3 text-base text-slate-700 dark:text-slate-200">

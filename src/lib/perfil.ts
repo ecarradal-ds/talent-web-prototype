@@ -17,9 +17,15 @@ export interface Perfil {
   escolaridad?: string
   /** Colonia o referencia de dónde vive. */
   colonia?: string
+  /** Su código postal: de aquí sale la distancia a cada sede. */
+  cp?: string
   /** Segundos de su nota de voz, si la grabó. */
   notaVoz?: number
-  /** Qué turnos puede: Mañana, Tarde, Noche. Orienta a RH, no descarta. Los días ya no se preguntan: los pone la vacante. */
+  /** Dijo que no tiene experiencia laboral: es una respuesta, no un hueco. */
+  sinExperiencia?: boolean
+  /** Situación particular con el horario, en sus palabras. Los turnos rotan, así que no se eligen. */
+  situacion?: string
+  /** De antes: los turnos que elegía. Ya no se preguntan (retro de Jimena, 2026-12-22). */
   turnos: string[]
   /** En qué ha trabajado: Reparto, Almacén… */
   oficios: string[]
@@ -38,7 +44,6 @@ export interface Perfil {
   selfie?: { foto: string; tomada: string }
 }
 
-export const TURNOS = ['Mañana', 'Tarde', 'Noche']
 export const OFICIOS = [
   'Reparto', 'Almacén', 'Tienda', 'Limpieza', 'Cocina',
   'Construcción', 'Seguridad', 'Atención a clientes',
@@ -88,6 +93,9 @@ function normalizar(p: Partial<Perfil>): Perfil {
     correo: p.correo,
     correoValidado: p.correoValidado === true && Boolean(p.correo),
     colonia: p.colonia,
+    cp: p.cp,
+    sinExperiencia: p.sinExperiencia === true,
+    situacion: p.situacion,
     escolaridad: p.escolaridad,
     notaVoz: p.notaVoz,
     turnos: Array.isArray(p.turnos) ? p.turnos : [],
@@ -149,22 +157,26 @@ export const usePerfil = () => useSyncExternalStore(suscribir, leer, () => VACIO
 export const alternar = (lista: string[], valor: string) =>
   lista.includes(valor) ? lista.filter(x => x !== valor) : [...lista, valor]
 
+/** Ya contó su experiencia: con su CV, con una nota de voz o diciendo que no tiene. */
+export const dijoExperiencia = (p: Pick<Perfil, 'notaVoz' | 'cv' | 'sinExperiencia'>) =>
+  Boolean(p.notaVoz) || Boolean(p.cv) || Boolean(p.sinExperiencia)
+
 /**
- * Qué tan completo está. Son siete cosas y todas valen lo mismo: ninguna es obligatoria, pero
- * cada una le ayuda a quien va a decidir. La experiencia cuenta una sola vez, la haya
- * contado por voz o con su CV: son dos caminos para lo mismo, no dos requisitos.
+ * Qué tan completo está y qué le falta, por su nombre. Todas las partes valen lo mismo y ninguna cierra la puerta.
+ * La experiencia cuenta una sola vez: por voz, con su CV o diciendo que no tiene.
  */
 export function queTanCompleto(p: Perfil, documentosBase: number) {
-  const partes = [
-    Boolean(p.colonia?.trim()),
-    Boolean(p.notaVoz) || Boolean(p.cv),
-    p.turnos.length > 0,
-    p.oficios.length > 0,
-    documentosBase > 0,
+  const partes: [falta: string, listo: boolean][] = [
+    ['Dónde vives', Boolean(p.cp) || Boolean(p.colonia?.trim())],
+    ['Tu experiencia: CV, nota de voz o decir que no tienes', dijoExperiencia(p)],
+    // Sin experiencia no hay en qué haya trabajado: no se le marca como pendiente.
+    ['En qué has trabajado', p.oficios.length > 0 || Boolean(p.sinExperiencia)],
+    ['Tu escolaridad', Boolean(p.escolaridad)],
+    ['Al menos un documento', documentosBase > 0],
     // La selfie: si ya la tiene, el día que quede ya no se le pide.
-    Boolean(p.selfie),
+    ['Tu selfie', Boolean(p.selfie)],
     // El correo (M-13): ya no se pide al postularse; si lo valida aquí, el día que quede ya no se le pide.
-    Boolean(p.correo && p.correoValidado),
+    ['Tu correo, validado', Boolean(p.correo && p.correoValidado)],
   ]
-  return { listos: partes.filter(Boolean).length, total: partes.length }
+  return { listos: partes.filter(x => x[1]).length, total: partes.length, faltan: partes.filter(x => !x[1]).map(x => x[0]) }
 }
